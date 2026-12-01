@@ -6,9 +6,10 @@ import { drawRing, drawDonut, drawBars } from "./charts";
 import { StudyCard, Task, Exercise } from "./types";
 import { weightUnit, kgToDisplay } from "./loaders";
 import { FormModal, FieldSpec, toast } from "./ui";
+import { ACCENT } from "./palette";
 
 /** Shared palette for the panel's donuts/bars. */
-const CHART_COLORS = ["#7c3aed", "#3b82f6", "#16a34a", "#f59e0b", "#ef4444", "#10b981", "#e11d48", "#0ea5e9"];
+const CHART_COLORS = [ACCENT, "#3b82f6", "#16a34a", "#f59e0b", "#ef4444", "#10b981", "#e11d48", "#0ea5e9"];
 
 export const VIEW_TYPE_PA_SIDE = "momentum-side";
 
@@ -324,11 +325,11 @@ export class PASideView extends ItemView {
     sel.onchange = () => { this.taskBoard = sel.value; this.render(); };
 
     const rings = root.createDiv({ cls: "pa-ht-rings" });
-    const ringColors = ["#d97706", "#7c3aed", "#16a34a"];
+    const ringColors = ["#d97706", ACCENT, "#16a34a"];
     cols.slice(0, 3).forEach((col, i) => {
       const cnt = tasks.filter((t) => eff(t) === col).length;
       const label = (names[col] || col).replace(/^[^\p{L}\p{N}]+/u, "").trim();
-      drawRing(rings, Math.round((cnt / total) * 100), ringColors[i] || "#7c3aed", label, 52);
+      drawRing(rings, Math.round((cnt / total) * 100), ringColors[i] || ACCENT, label, 52);
     });
 
     const overdue = open.filter((t) => t.due && t.due < today).sort((a, b) => (a.due || "").localeCompare(b.due || ""));
@@ -501,7 +502,7 @@ export class PASideView extends ItemView {
 
     this.summaryHeader(root, "🏋️ Fitness", `${workouts.length} workouts`);
     this.statChips(root, [
-      { label: "This month", value: String(thisMonth.length), color: "#7c3aed" },
+      { label: "This month", value: String(thisMonth.length), color: ACCENT },
       { label: "Minutes", value: String(totalMin), color: "#3b82f6" },
     ]);
 
@@ -523,7 +524,7 @@ export class PASideView extends ItemView {
     if (recent.length) {
       const sec = this.section(root, "Recent durations (min)");
       const data = recent.map((w) => ({ label: w.date.slice(5), value: w.duration }));
-      drawBars(sec, data, Math.max(...data.map((d) => d.value), 1), "#7c3aed");
+      drawBars(sec, data, Math.max(...data.map((d) => d.value), 1), ACCENT);
     }
 
     const sec = this.section(root, "Recent workouts");
@@ -559,11 +560,11 @@ export class PASideView extends ItemView {
     sel.onchange = () => { this.studyTopic = sel.value; this.render(); };
 
     const rings = root.createDiv({ cls: "pa-ht-rings" });
-    const ringColors = ["#d97706", "#7c3aed", "#16a34a"];
+    const ringColors = ["#d97706", ACCENT, "#16a34a"];
     cols.slice(0, 3).forEach((col, i) => {
       const cnt = cards.filter((c) => eff(c) === col).length;
       const label = (names[col] || col).replace(/^[^\p{L}\p{N}]+/u, "").trim();
-      drawRing(rings, Math.round((cnt / total) * 100), ringColors[i] || "#7c3aed", label, 52);
+      drawRing(rings, Math.round((cnt / total) * 100), ringColors[i] || ACCENT, label, 52);
     });
 
     // Cards by topic — donut (only meaningful across all topics).
@@ -623,14 +624,14 @@ export class PASideView extends ItemView {
 
     this.summaryHeader(root, "🎯 Habit Tracker", "Today");
     const rings = root.createDiv({ cls: "pa-ht-rings" });
-    drawRing(rings, Math.round((done / total) * 100), "#7c3aed", "Done today", 52);
+    drawRing(rings, Math.round((done / total) * 100), ACCENT, "Done today", 52);
 
     // Completions over the last 7 days as bars.
     const days = this.lastNDates(7);
     const data = days.map((d) => ({ label: d.slice(5), value: habits.filter((h) => h.log && h.log[d]).length }));
     if (habits.length) {
       const chart = this.section(root, "Last 7 days");
-      drawBars(chart, data, Math.max(habits.length, 1), "#7c3aed");
+      drawBars(chart, data, Math.max(habits.length, 1), ACCENT);
     }
 
     const sec = this.section(root, `Habits (${habits.length})`);

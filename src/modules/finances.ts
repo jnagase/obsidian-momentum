@@ -3,13 +3,14 @@ import { RecurringItem, Transaction, SavingsBucket } from "../types";
 import { ConfirmModal, FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
 import { todayLocal } from "../util";
 import { drawRing, drawDonut, drawLineChart } from "../charts";
+import { ACCENT, ACCENT_ALT } from "../palette";
 
-const CAT_COLORS = ["#7c3aed", "#f59e0b", "#16a34a", "#3b82f6", "#ec4899", "#0ea5e9", "#ef4444", "#10b981", "#a855f7", "#eab308"];
+const CAT_COLORS = [ACCENT, "#f59e0b", "#16a34a", "#3b82f6", "#ec4899", "#0ea5e9", "#ef4444", "#10b981", ACCENT_ALT, "#eab308"];
 // Market-standard convention: the Emergency fund reads as "safety" (blue); custom
 // buckets (e.g. Investments) cycle through a separate palette starting with "growth"
 // green, so a bucket named "Investments" never accidentally lands on the reserve's blue.
 const RESERVE_COLOR = "#3b82f6";
-const BUCKET_COLORS = ["#16a34a", "#f59e0b", "#8b5cf6", "#ec4899", "#0ea5e9", "#eab308"];
+const BUCKET_COLORS = ["#16a34a", "#f59e0b", ACCENT_ALT, "#ec4899", "#0ea5e9", "#eab308"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -188,7 +189,7 @@ export class FinancesModule {
     const buckets = this.ctx.store.loadSavingsBuckets();
     if (buckets.some((b) => Object.keys(b.log).length)) {
       const savingsValues = chartKeys.map((k) => Math.round(buckets.reduce((a, b) => a + this.cumulativeBucketThrough(b, k), 0)));
-      series.push({ name: "Savings", color: "#8b5cf6", values: savingsValues });
+      series.push({ name: "Savings", color: ACCENT_ALT, values: savingsValues });
     }
     // Investments line — same idea, scoped to just the bucket named "Investments" (if
     // any), so it's visible as its own trend alongside the combined Savings total above.
@@ -651,7 +652,7 @@ export class FinancesModule {
       const inc = this.sumByType(month, "income");
       const exp = this.sumByType(month, "expense");
       const rate = inc > 0 ? Math.round(((inc - exp) / inc) * 100) : 0;
-      const color = rate >= 20 ? "#16a34a" : rate >= 0 ? "#7c3aed" : "#ef4444";
+      const color = rate >= 20 ? "#16a34a" : rate >= 0 ? ACCENT : "#ef4444";
       drawRing(rings, Math.max(0, rate), color, `${MONTHS[d.getMonth()]} ${String(d.getFullYear()).slice(2)} · saved`, 58);
     }
   }

@@ -5,8 +5,9 @@ import { todayLocal, ymd } from "../util";
 import { drawRing, drawLineChart, LineSeries } from "../charts";
 import { computePace } from "../data";
 import { weightUnit, kgToDisplay, displayToKg } from "../loaders";
+import { ACCENT, ACCENT_ALT } from "../palette";
 
-const SERIES_COLORS = ["#7c3aed", "#f59e0b", "#16a34a", "#3b82f6", "#ec4899", "#0ea5e9", "#ef4444", "#10b981", "#a855f7"];
+const SERIES_COLORS = [ACCENT, "#f59e0b", "#16a34a", "#3b82f6", "#ec4899", "#0ea5e9", "#ef4444", "#10b981", ACCENT_ALT];
 
 /** Renders the Fitness page: monthly rings, workout plan, stats, calendar, weight progress and an active-workout flow. */
 export class FitnessModule {
@@ -90,7 +91,7 @@ export class FitnessModule {
       const daysElapsed = isCurrent ? now.getDate() : new Date(y, mon + 1, 0).getDate();
       const workoutDays = new Set(workouts.filter((w) => w.date.startsWith(prefix)).map((w) => w.date)).size;
       const pct = daysElapsed ? Math.round((workoutDays / daysElapsed) * 100) : 0;
-      const color = pct >= 70 ? "#16a34a" : pct >= 30 ? "#7c3aed" : "#d97706";
+      const color = pct >= 70 ? "#16a34a" : pct >= 30 ? ACCENT : "#d97706";
       drawRing(rings, pct, color, `${monthAbbr[mon]} ${String(y).slice(2)} · ${workoutDays}/${daysElapsed}d`, 58);
     }
   }
@@ -305,7 +306,7 @@ export class FitnessModule {
 
     // Trend chart (weight over time) with the goal line.
     const labels = dates.map((d) => d.slice(5));
-    const series: LineSeries[] = [{ name: "Weight", color: "#7c3aed", values: dates.map((d) => kgToDisplay(log[d], u)) }];
+    const series: LineSeries[] = [{ name: "Weight", color: ACCENT, values: dates.map((d) => kgToDisplay(log[d], u)) }];
     drawLineChart(card, labels, series, { height: 200, goal: goal > 0 ? kgToDisplay(goal, u) : undefined, format: (n) => `${n} ${UL}` });
 
     // Recent weigh-ins (newest first) with a delete for corrections.

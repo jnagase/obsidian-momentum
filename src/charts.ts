@@ -1,4 +1,5 @@
 // Lightweight inline-SVG charts. No external dependencies, theme-aware.
+import { ACCENT } from "./palette";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -90,7 +91,7 @@ function wedgePath(cx: number, cy: number, r: number, fraction: number): string 
 export function drawClockProgress(
   parent: HTMLElement,
   size = 40,
-  color = "#7c3aed",
+  color = ACCENT,
 ): { el: HTMLElement; update: (fraction: number) => void } {
   const r = size / 2 - 2;
   const cx = size / 2;

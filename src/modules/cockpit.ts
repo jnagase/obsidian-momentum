@@ -4,8 +4,9 @@ import { FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
 import { todayLocal, ymd } from "../util";
 import { drawBars, drawDonut } from "../charts";
 import { habitDoneOn, habitStreak } from "../habitutil";
+import { ACCENT } from "../palette";
 
-const DONUT_PALETTE = ["#7c3aed", "#16a34a", "#f59e0b", "#3b82f6", "#ef4444", "#10b981"];
+const DONUT_PALETTE = [ACCENT, "#16a34a", "#f59e0b", "#3b82f6", "#ef4444", "#10b981"];
 
 /** Days back to show on the small "evolution" bar charts. */
 const BARS_DAYS = 7;
@@ -402,7 +403,7 @@ export class CockpitModule {
       doneByDay.set(ds, (doneByDay.get(ds) || 0) + 1);
     });
     const doneData = days.map((d) => ({ label: d.slice(8, 10), value: doneByDay.get(d) || 0 }));
-    drawBars(doneCard, doneData, Math.max(1, ...doneData.map((d) => d.value)), "#7c3aed", 110);
+    drawBars(doneCard, doneData, Math.max(1, ...doneData.map((d) => d.value)), ACCENT, 110);
 
     // Completion % per board (every board, not just the one selected above) — a quick
     // "which board is furthest along" glance, independent of the dropdown filter.

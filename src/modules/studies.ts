@@ -4,9 +4,10 @@ import { ConfirmModal, FieldSpec, FormModal, MenuAction, openExternal, showActio
 import { drawRing } from "../charts";
 import { renderCardChips } from "../cardchips";
 import { renderCardActions } from "../cardrender";
+import { ACCENT } from "../palette";
 
-const RING_COLORS = ["#d97706", "#7c3aed", "#16a34a"];
-const COLUMN_COLORS = ["#7c3aed", "#3b82f6", "#16a34a", "#f59e0b", "#ef4444", "#10b981"];
+const RING_COLORS = ["#d97706", ACCENT, "#16a34a"];
+const COLUMN_COLORS = [ACCENT, "#3b82f6", "#16a34a", "#f59e0b", "#ef4444", "#10b981"];
 
 /** Renders the Studies page: a Kanban / List board over Studies/{topic}/*.md. */
 export class StudiesModule {
@@ -72,7 +73,7 @@ export class StudiesModule {
     cols.slice(0, 3).forEach((col, i) => {
       const cnt = filtered.filter((c) => eff(c) === col).length;
       const pct = Math.round((cnt / total) * 100);
-      drawRing(rings, pct, RING_COLORS[i] || "#7c3aed", this.cleanLabel(names[col] || col), 52);
+      drawRing(rings, pct, RING_COLORS[i] || ACCENT, this.cleanLabel(names[col] || col), 52);
     });
   }
 

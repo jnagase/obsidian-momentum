@@ -3,6 +3,7 @@ import { drawDonut, drawTreemap, drawLineChart, drawRing, drawClockProgress } fr
 import { DriveViewConfig } from "./driveBrowser";
 import { ConfirmModal } from "./ui";
 import { DriveSyncSummary, DriveIssueCategory, DriveProgress, walkRemoteTree, isObsidianConfigSyncPath } from "./driveSync";
+import { ACCENT } from "./palette";
 
 /** Enriched per-file status after an on-demand "Check Drive" (adds drive-only / diverged / remote). */
 type CheckStatus = "synced" | "local" | "pending" | "diverged" | "remote" | "drive";
@@ -32,7 +33,7 @@ export interface QuickAccessConfig {
 }
 
 /** Palette shared across the dashboard visualizations. */
-const PALETTE = ["#7c3aed", "#3b82f6", "#16a34a", "#f59e0b", "#ef4444", "#0ea5e9", "#e11d48", "#10b981"];
+const PALETTE = [ACCENT, "#3b82f6", "#16a34a", "#f59e0b", "#ef4444", "#0ea5e9", "#e11d48", "#10b981"];
 
 function humanSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -457,7 +458,7 @@ export class FileManagerView extends ItemView {
       };
       pill("↑", last.pushed, "pushed", "#3b82f6");
       pill("↓", last.pulled, "pulled", "#16a34a");
-      pill("⇄", last.merged, "merged", "#7c3aed");
+      pill("⇄", last.merged, "merged", ACCENT);
       pill("⚠", conf, "conflicts", "#f59e0b", "conflict");
       pill("🗑", del, "deleted", "#ef4444", "deleted");
       pill("⛔", held, "held", "#a855f7", "held");

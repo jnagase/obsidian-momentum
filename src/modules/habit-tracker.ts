@@ -4,6 +4,7 @@ import { ConfirmModal, FieldSpec, FormModal, toast, appendSidebarBtn } from "../
 import { todayLocal, ymd } from "../util";
 import { habitDoneOn, habitStreak, streakFromDoneFn } from "../habitutil";
 import { drawRing, drawLineChart } from "../charts";
+import { ACCENT } from "../palette";
 
 interface SystemHabit {
   label: string;
@@ -60,7 +61,7 @@ export class HabitTrackerModule {
       { label: "🥗 Logged meal", color: "#f59e0b", done: (ds) => mealDays.has(ds) },
       { label: "💧 Water goal", color: "#3b82f6", done: (ds) => (waterLog[ds] || 0) >= wt },
       { label: "🎯 Calorie goal", color: "#10b981", done: (ds) => { const c = mealCal.get(ds) || 0; return c > 0 && c <= calTarget; } },
-      { label: "✅ Completed task", color: "#7c3aed", done: (ds) => taskDone.has(ds) },
+      { label: "✅ Completed task", color: ACCENT, done: (ds) => taskDone.has(ds) },
       { label: "📚 Studied", color: "#ec4899", done: (ds) => studyDays.has(ds) },
     ];
 
@@ -93,7 +94,7 @@ export class HabitTrackerModule {
       const ds = ymd(dt);
       const s = scoreForDay(ds);
       const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
-      const color = pct >= 70 ? "#16a34a" : pct >= 30 ? "#d97706" : "#7c3aed";
+      const color = pct >= 70 ? "#16a34a" : pct >= 30 ? "#d97706" : ACCENT;
       const label = i === 0 ? "Today" : `${dayN[dt.getDay()]} ${dt.getDate()}`;
       drawRing(rings, pct, color, label, 58);
     }

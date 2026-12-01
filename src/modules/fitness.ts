@@ -6,6 +6,7 @@ import { drawRing, drawLineChart, LineSeries } from "../charts";
 import { computePace } from "../data";
 import { weightUnit, kgToDisplay, displayToKg } from "../loaders";
 import { ACCENT, ACCENT_ALT } from "../palette";
+import { healthSource } from "../healthSource";
 
 const SERIES_COLORS = [ACCENT, "#f59e0b", "#16a34a", "#3b82f6", "#ec4899", "#0ea5e9", "#ef4444", "#10b981", ACCENT_ALT];
 
@@ -365,7 +366,7 @@ export class FitnessModule {
     }
     const nights = values.filter((v): v is number => v != null);
     if (!nights.length) {
-      card.createDiv({ cls: "pa-muted", text: "No sleep data yet. Connect Google health in settings to import it from your watch." });
+      card.createDiv({ cls: "pa-muted", text: `No sleep data yet. ${healthSource.connectHint}` });
       return;
     }
     const avg = nights.reduce((a, b) => a + b, 0) / nights.length;
@@ -416,10 +417,10 @@ export class FitnessModule {
     head.createSpan({ text: this.workoutEmoji(w.split), cls: "pa-wk-imported-icon" });
     const titleWrap = head.createDiv({ cls: "pa-wk-imported-title" });
     titleWrap.createEl("strong", { text: w.split });
-    titleWrap.createSpan({ text: "⌚ from Google health", cls: "pa-wk-source" });
+    titleWrap.createSpan({ text: `⌚ from ${healthSource.label}`, cls: "pa-wk-source" });
     const del = head.createEl("button", { text: "🗑", cls: "pa-icon-btn" });
     del.setAttr("aria-label", "Delete this imported workout");
-    del.onclick = () => new ConfirmModal(this.ctx.app, `Delete this ${w.split} workout (${w.duration} min)? It may come back on the next import while it's still in Google.`, async () => {
+    del.onclick = () => new ConfirmModal(this.ctx.app, `Delete this ${w.split} workout (${w.duration} min)? It may come back on the next import while it's still in ${healthSource.origin}.`, async () => {
       await this.ctx.store.deleteWorkout(w);
       this.ctx.refresh();
     }).open();

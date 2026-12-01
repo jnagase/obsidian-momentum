@@ -13,6 +13,7 @@ import { mapTransaction, mapMealLog, mapWorkout, computePace, deriveWorkoutKind,
   sortTaskEntries, upsertTaskEntry, patchTaskEntry, removeTaskEntry, boardNoteGoogleIds } from "./loaders";
 import { JournalEntry, CHECKIN_QUESTIONS, checkinTags } from "./journal";
 import { HealthDay, upsertByExternalId } from "./healthTransforms";
+import { healthSource } from "./healthSource";
 import { mergeLedgerTexts, parseLedgerDoc, conflictOriginalPath } from "./ledgerMerge";
 
 /** Root folder inside the vault that holds all Personal Assistant data. */
@@ -3138,7 +3139,7 @@ function renderHealthBody(monthKey: string, days: Record<string, HealthDay>): st
   const lines = [
     `# Health ${monthKey} ${monthName(monthKey)}`,
     "",
-    "Imported from Google Health (read-only). Edit your own logs in Fitness and Nutrition.",
+    `Imported from ${healthSource.noteLabel} (read-only). Edit your own logs in Fitness and Nutrition.`,
     "",
     "| Date | Steps | Distance | Calories | Active min | Resting HR | Sleep | Water | Weight |",
     "|---|---|---|---|---|---|---|---|---|",

@@ -5,7 +5,7 @@ import { todayLocal } from "./util";
 import { drawRing, drawDonut, drawBars } from "./charts";
 import { StudyCard, Task, Exercise } from "./types";
 import { weightUnit, kgToDisplay } from "./loaders";
-import { FormModal, FieldSpec, toast } from "./ui";
+import { FormModal, FieldSpec, openExternal, toast } from "./ui";
 import { ACCENT } from "./palette";
 
 /** Shared palette for the panel's donuts/bars. */
@@ -813,8 +813,12 @@ export class PASideView extends ItemView {
     this.field(info, "Status", this.ctx.config.studyColumnNames[card.status] || card.status);
     if (card.url) {
       const sec = this.section(root, "Link");
-      const a = sec.createEl("a", { text: card.url, cls: "pa-ctx-link", href: card.url });
-      a.onclick = (e) => { e.preventDefault(); window.open(card.url, "_blank", "noopener,noreferrer"); };
+      // The URL comes from the note (a shared vault decides it): only http(s) becomes a real link, and it opens
+      // through openExternal like every other link, never obsidian://, file:, javascript: or an OS scheme.
+      const url = card.url.trim();
+      const web = /^https?:\/\//i.test(url);
+      const a = sec.createEl("a", { text: card.url, cls: "pa-ctx-link", href: web ? url : "#" });
+      a.onclick = (e) => { e.preventDefault(); openExternal(url); };
     }
   }
 

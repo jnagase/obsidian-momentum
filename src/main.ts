@@ -6,6 +6,7 @@ import { PASideView, VIEW_TYPE_PA_SIDE, momentumNoteType } from "./side";
 import { WhatsNewModal, CHANGELOG, cmpVersion } from "./whatsnew";
 import { CustomPage } from "./types";
 import { FormModal, ConfirmModal, ChoiceModal, FieldSpec } from "./ui";
+import { ensureUserName } from "./userName";
 import {
   GoogleToken, authorizeGoogle, completeGoogleAuth, GOOGLE_PROTOCOL_ACTION,
   GoogleAuthExpiredError, revokeGoogleToken, redactSecrets, isUserCapError,
@@ -351,6 +352,10 @@ export default class MomentumPlugin extends Plugin implements PAHost {
 
     // Ensure the nav panel exists in the left sidebar so its access icon is always available.
     this.app.workspace.onLayoutReady(() => {
+      // The cockpit greets the person by name, and the name is required: ask while it is empty.
+      void ensureUserName(this.app, this.store, () => {
+        this.app.workspace.getLeavesOfType(VIEW_TYPE_PA).forEach((l) => { if (l.view instanceof PAView) l.view.rerender(); });
+      });
       // Load user-defined nav sections so the nav can render them.
       void this.reloadCustomPages();
       // Sync currentPage with whatever tab Obsidian restored, so the nav and
@@ -2490,6 +2495,19 @@ class PASettingTab extends PluginSettingTab {
     const sub = (title: string): void => { containerEl.createDiv({ cls: "pa-settings-subhead", text: title }); };
 
     containerEl = card("General");
+    new Setting(containerEl)
+      .setName("Your name")
+      .setDesc("Used in the cockpit greeting. It is required, so you are asked for it when Obsidian starts while it is empty.")
+      .addText((t) => {
+        t.setPlaceholder("Name");
+        void this.plugin.store.loadConfig().then((cfg) => t.setValue(cfg.userName ?? ""));
+        t.onChange(async (v) => {
+          const c = await this.plugin.store.loadConfig();
+          c.userName = v.trim();
+          await this.plugin.store.saveConfig(c);
+        });
+      });
+
     new Setting(containerEl)
       .setName("Data root folder")
       .setDesc("Vault folder that stores all plugin data.")

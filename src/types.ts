@@ -221,6 +221,8 @@ export interface PAConfig {
   customSplits: Split[];
   splitNames: Record<string, string>;
   currency: string;
+  /** How the Cockpit greets the person ("Good morning, <name>"). Empty: the greeting has no name. */
+  userName: string;
   monthlyBudget: number;
   /** Balance before the earliest tracked transaction, so the running balance reflects
    *  money the user already had (or owed) when they started using the app. Defaults to 0. */
@@ -281,6 +283,7 @@ export function defaultConfig(): PAConfig {
     customSplits: [],
     splitNames: {},
     currency: "$",
+    userName: "",
     monthlyBudget: 0,
     startingBalance: 0,
     expenseCategories: DEFAULT_EXPENSE_CATEGORIES.slice(),

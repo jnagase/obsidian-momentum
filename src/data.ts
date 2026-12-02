@@ -358,6 +358,7 @@ export class PADataStore {
     if (m.custom_splits) cfg.customSplits = coerce(m.custom_splits, cfg.customSplits);
     if (m.split_names) cfg.splitNames = coerce(m.split_names, cfg.splitNames);
     if (m.currency) cfg.currency = str(m.currency);
+    if (m.user_name != null) cfg.userName = str(m.user_name).trim();
     if (m.monthly_budget != null) cfg.monthlyBudget = num(m.monthly_budget);
     if (m.starting_balance != null) cfg.startingBalance = num(m.starting_balance);
     if (m.expense_categories) cfg.expenseCategories = coerce(m.expense_categories, cfg.expenseCategories);
@@ -393,6 +394,7 @@ export class PADataStore {
       custom_splits: cfg.customSplits,
       split_names: cfg.splitNames,
       currency: cfg.currency,
+      user_name: (cfg.userName ?? "").trim(),
       monthly_budget: cfg.monthlyBudget,
       starting_balance: cfg.startingBalance,
       expense_categories: cfg.expenseCategories,

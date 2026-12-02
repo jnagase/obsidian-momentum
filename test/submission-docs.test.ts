@@ -12,8 +12,10 @@ import { APP_HOMEPAGE, PRIVACY_URL } from "../src/appdomain";
 // Validates: Requirements 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 9.x (script content)
 // =====================================================================================
 
-const justification = readFileSync("docs/oauth-verification/scope-justification.md", "utf8");
-const scriptRaw = readFileSync("docs/oauth-verification/demo-video-script.md", "utf8");
+// Line endings normalised to LF: a Windows checkout (core.autocrlf) turns them into CRLF, which adds one
+// character per line and broke the 4,000-character check there although the committed text fits.
+const justification = readFileSync("docs/oauth-verification/scope-justification.md", "utf8").replace(/\r\n/g, "\n");
+const scriptRaw = readFileSync("docs/oauth-verification/demo-video-script.md", "utf8").replace(/\r\n/g, "\n");
 
 /** Collapses whitespace so assertions survive markdown line wrapping. */
 const script = scriptRaw.replace(/\s+/g, " ");

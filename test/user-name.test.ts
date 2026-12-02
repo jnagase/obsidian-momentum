@@ -10,6 +10,8 @@ vi.mock("obsidian", async (importOriginal) => {
   return { SuggestModal: blank, Menu: blank, Setting: blank, FuzzySuggestModal: blank, AbstractInputSuggest: blank, ...real };
 });
 const { greetingLine } = await import("../src/modules/cockpit");
+const { Modal } = await import("obsidian");
+const { ensureUserName, needsUserName, UserNameModal } = await import("../src/userName");
 
 // =====================================================================================
 // The Cockpit greets the person by the name they set (Config/settings.md `user_name`), never by a
@@ -34,6 +36,10 @@ function fakeApp(files: Map<string, string>) {
     },
     fileManager: { trashFile: async () => undefined },
     metadataCache: {
+      handlers: [] as Array<(f: TFile) => void>,
+      on(_name: string, cb: (f: TFile) => void) { this.handlers.push(cb); return cb; },
+      offref(ref: (f: TFile) => void) { this.handlers = this.handlers.filter((h) => h !== ref); },
+      fire(p: string) { for (const h of [...this.handlers]) h(file(p)); },
       getFileCache: (f: TFile) => {
         const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(files.get(f.path) ?? "");
         return m ? { frontmatter: parseYaml(m[1]) as Record<string, unknown> } : null;
@@ -82,10 +88,78 @@ describe("user name in Config/settings.md", () => {
     expect(back.currency).toBe("R$");
   });
 
-  it("reads a vault saved before the field existed", async () => {
+  it("reads a vault saved before the field existed (and asks for the name there)", async () => {
     files.set(`${ROOT}/Config/settings.md`, "---\ntype: config\ncurrency: \"€\"\n---\n# Personal Assistant Config\n");
     const cfg = await store.loadConfig();
     expect(cfg.userName).toBe("");
     expect(cfg.currency).toBe("€");
+  });
+});
+
+describe("the name is required", () => {
+  const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 5));
+  let files: Map<string, string>;
+  let app: ReturnType<typeof fakeApp> & { metadataCache: { fire(p: string): void; handlers: unknown[] } };
+  let store: PADataStore;
+  let opened: number;
+
+  beforeEach(() => {
+    setDataRoot(ROOT);
+    files = new Map();
+    app = fakeApp(files) as typeof app;
+    store = new PADataStore(app);
+    opened = 0;
+    vi.spyOn(Modal.prototype, "open").mockImplementation(() => { opened++; });
+    vi.stubGlobal("window", { setTimeout: (fn: () => void, ms?: number) => setTimeout(fn, ms) });
+  });
+
+  it("treats an empty or blank name as missing", () => {
+    expect(needsUserName("")).toBe(true);
+    expect(needsUserName("   ")).toBe(true);
+    expect(needsUserName(undefined)).toBe(true);
+    expect(needsUserName("Ana")).toBe(false);
+  });
+
+  it("does not ask when the vault already has a name", async () => {
+    const cfg = await store.loadConfig();
+    cfg.userName = "Ana";
+    await store.saveConfig(cfg);
+    expect(await ensureUserName(app, store, () => undefined)).toBeNull();
+    expect(opened).toBe(0);
+  });
+
+  it("asks on start while the name is empty, refuses a blank one and saves a real one", async () => {
+    let redraws = 0;
+    const modal = await ensureUserName(app, store, () => { redraws++; });
+    expect(modal).toBeInstanceOf(UserNameModal);
+    expect(opened).toBe(1);
+    expect(await modal!.submit("   ")).toBe(false);
+    expect((await store.loadConfig()).userName).toBe("");
+    expect(await modal!.submit("  Ana  ")).toBe(true);
+    expect((await store.loadConfig()).userName).toBe("Ana");
+    expect(redraws).toBe(1);
+    modal!.onClose(); // closed after saving: no new prompt
+    await tick();
+    expect(opened).toBe(1);
+  });
+
+  it("opens again when it is closed without a name", async () => {
+    const modal = await ensureUserName(app, store, () => undefined);
+    modal!.onClose(); // Esc or a click outside
+    await tick();
+    expect(opened).toBe(2);
+  });
+
+  it("goes away by itself when the name arrives from another device", async () => {
+    let redraws = 0;
+    const modal = await ensureUserName(app, store, () => { redraws++; });
+    files.set(`${ROOT}/Config/settings.md`, "---\ntype: config\nuser_name: \"Ana\"\n---\n");
+    app.metadataCache.fire(`${ROOT}/Config/settings.md`);
+    await tick();
+    expect(redraws).toBe(1);
+    expect(app.metadataCache.handlers).toHaveLength(0);
+    modal!.onClose();
+    await tick();
+    expect(opened).toBe(1); // finished: not asked again
   });
 });

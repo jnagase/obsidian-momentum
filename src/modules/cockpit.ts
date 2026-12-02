@@ -8,6 +8,12 @@ import { ACCENT } from "../palette";
 
 const DONUT_PALETTE = [ACCENT, "#16a34a", "#f59e0b", "#3b82f6", "#ef4444", "#10b981"];
 
+/** "Good morning, Ana", or just "Good morning" when no name is set (Settings > General > Your name). */
+export function greetingLine(greeting: string, name: string | undefined): string {
+  const who = (name ?? "").trim();
+  return who ? `${greeting}, ${who}` : greeting;
+}
+
 /** Days back to show on the small "evolution" bar charts. */
 const BARS_DAYS = 7;
 /** Months back to show on the finance bar chart. */
@@ -85,7 +91,7 @@ export class CockpitModule {
     const hour = new Date().getHours();
     const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
     const dateStr = new Date(today + "T00:00:00").toLocaleDateString("default", { weekday: "long", day: "numeric", month: "short" });
-    left.createDiv({ text: `${greeting}, Jaime · ${dateStr} · ${open} open task${open === 1 ? "" : "s"}`, cls: "pa-muted" });
+    left.createDiv({ text: `${greetingLine(greeting, cfg.userName)} · ${dateStr} · ${open} open task${open === 1 ? "" : "s"}`, cls: "pa-muted" });
     appendSidebarBtn(left, this.ctx.openSidePanel);
   }
 

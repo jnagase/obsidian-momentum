@@ -2491,6 +2491,19 @@ class PASettingTab extends PluginSettingTab {
 
     containerEl = card("General");
     new Setting(containerEl)
+      .setName("Your name")
+      .setDesc("Used in the cockpit greeting. Leave empty for a greeting without a name.")
+      .addText((t) => {
+        t.setPlaceholder("Name");
+        void this.plugin.store.loadConfig().then((cfg) => t.setValue(cfg.userName ?? ""));
+        t.onChange(async (v) => {
+          const c = await this.plugin.store.loadConfig();
+          c.userName = v.trim();
+          await this.plugin.store.saveConfig(c);
+        });
+      });
+
+    new Setting(containerEl)
       .setName("Data root folder")
       .setDesc("Vault folder that stores all plugin data.")
       .addText((t) =>

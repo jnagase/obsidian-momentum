@@ -55,6 +55,8 @@ export interface PAHost {
   isGoogleTasksReady(): boolean;
   /** Open this plugin's settings tab. */
   openPluginSettings(): void;
+  /** Optional: true when this host has no Studies area, so other pages leave Studies out. */
+  hideStudies?: boolean;
 }
 
 export class PAView extends ItemView {
@@ -95,6 +97,7 @@ export class PAView extends ItemView {
     this.ctx.syncGoogleTasks = () => { void host.syncGoogleTasks(false); };
     this.ctx.googleTasksReady = () => host.isGoogleTasksReady();
     this.ctx.openPluginSettings = () => host.openPluginSettings();
+    this.ctx.hideStudies = host.hideStudies === true;
     this.cockpitModule = new CockpitModule(this.ctx);
     this.habitTrackerModule = new HabitTrackerModule(this.ctx);
     this.tasksModule = new TasksModule(this.ctx);

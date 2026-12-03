@@ -59,8 +59,8 @@ export class CockpitModule {
     const txs = this.ctx.store.loadTransactions();
     const waterLog = this.ctx.store.loadWaterLog();
     const boards = this.ctx.store.loadBoards();
-    const studyBoards = this.ctx.store.loadStudyBoards();
-    const studyCards = this.ctx.store.loadStudyCards();
+    const studyBoards = this.ctx.hideStudies ? [] : this.ctx.store.loadStudyBoards();
+    const studyCards = this.ctx.hideStudies ? [] : this.ctx.store.loadStudyCards();
 
     this.renderHeader(root, tasks, cfg, today);
     this.renderDonuts(root, { workouts, studyCards, tasks, habits, today });
@@ -107,11 +107,13 @@ export class CockpitModule {
     this.donutPanel(row, "🏋️ Workouts by type (month)",
       Array.from(bySplit.entries()).map(([k, v], i) => ({ label: "Workout " + k, value: v, color: DONUT_PALETTE[i % DONUT_PALETTE.length] })));
 
-    // Studies by status
-    const byStatus = new Map<string, number>();
-    d.studyCards.forEach((c) => { const s = c.status || "backlog"; byStatus.set(s, (byStatus.get(s) || 0) + 1); });
-    this.donutPanel(row, "📚 Studies by status",
-      Array.from(byStatus.entries()).map(([k, v], i) => ({ label: k, value: v, color: DONUT_PALETTE[i % DONUT_PALETTE.length] })));
+    // Studies by status (left out where the host has no Studies area)
+    if (!this.ctx.hideStudies) {
+      const byStatus = new Map<string, number>();
+      d.studyCards.forEach((c) => { const s = c.status || "backlog"; byStatus.set(s, (byStatus.get(s) || 0) + 1); });
+      this.donutPanel(row, "📚 Studies by status",
+        Array.from(byStatus.entries()).map(([k, v], i) => ({ label: k, value: v, color: DONUT_PALETTE[i % DONUT_PALETTE.length] })));
+    }
 
     // Tasks by status
     const byTask = new Map<string, number>();

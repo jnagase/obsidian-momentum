@@ -21,6 +21,8 @@ export class PAContext {
   googleTasksReady?: () => boolean;
   /** Open this plugin's settings tab (used by the "connect Google" walkthrough). */
   openPluginSettings?: () => void;
+  /** The host has no Studies area (the mobile app): leave Studies out of Cockpit and the Habit Tracker. */
+  hideStudies = false;
 
   constructor(app: App, store: PADataStore) {
     this.app = app;

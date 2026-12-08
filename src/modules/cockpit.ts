@@ -28,6 +28,11 @@ export function waterSteps(todayLiters: number): Array<{ label: string; liters: 
   if (todayLiters <= 0) return steps;
   return [...steps, ...[0.25, 0.5].map((l) => ({ label: `−${l * 1000}ml`, liters: -l }))];
 }
+/** A Hydration bar is blue while the day is below the goal and green once it reaches it. */
+export function hydrationBarColor(liters: number, goalLiters: number): string {
+  return liters + 1e-9 >= goalLiters ? "#16a34a" : "#3b82f6";
+}
+
 /** The line under the Hydration chart: what was drunk today and the goal, each named. */
 export function hydrationTodayText(todayLiters: number, goalLiters: number): string {
   return `Today: ${todayLiters.toFixed(2)} L of ${goalLiters.toFixed(2)} L goal`;
@@ -376,11 +381,11 @@ export class CockpitModule {
     const calData = days.map((d) => ({ label: dayTick(d), value: Math.round(calByDay.get(d) || 0) }));
     drawBars(nutCard, calData, Math.max(cfg.calorieTarget || 2000, ...calData.map((d) => d.value)), "#f59e0b", 110);
 
-    // Hydration — liters per day against the goal, plus quick add / take back.
+    // Hydration — liters per day, blue below the goal and green once it's reached, plus quick add / take back.
     const waterCard = this.barCard(root, "💧 Hydration (7d)");
     const waterTarget = cfg.waterTarget || 2.5;
     const waterData = days.map((d) => ({ label: dayTick(d), value: waterLog[d] || 0 }));
-    drawBars(waterCard, waterData, Math.max(waterTarget, ...waterData.map((d) => d.value)), "#3b82f6", 110, (n) => (n ? n.toFixed(2) : "0"), waterTarget);
+    drawBars(waterCard, waterData, Math.max(waterTarget, ...waterData.map((d) => d.value)), (d) => hydrationBarColor(d.value, waterTarget), 110, (n) => (n ? n.toFixed(2) : "0"));
     const waterToday = waterLog[today] || 0;
     waterCard.createDiv({ cls: "pa-muted", text: hydrationTodayText(waterToday, waterTarget) });
     const waterRow = waterCard.createDiv({ cls: "pa-cockpit-quickrow" });

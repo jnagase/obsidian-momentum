@@ -7,7 +7,7 @@ vi.mock("obsidian", async (importOriginal) => {
   const blank = class {};
   return { SuggestModal: blank, Menu: blank, Setting: blank, FuzzySuggestModal: blank, AbstractInputSuggest: blank, ...real };
 });
-const { waterSteps, hydrationTodayText } = await import("../src/modules/cockpit");
+const { waterSteps, hydrationTodayText, hydrationBarColor } = await import("../src/modules/cockpit");
 const { PADataStore } = await import("../src/data");
 
 // =====================================================================================
@@ -38,6 +38,14 @@ describe("Hydration card water buttons", () => {
   it("names what was drunk and the goal under the chart", () => {
     expect(hydrationTodayText(0.25, 2.5)).toBe("Today: 0.25 L of 2.50 L goal");
     expect(hydrationTodayText(0, 3)).toBe("Today: 0.00 L of 3.00 L goal");
+  });
+
+  it("paints a day's bar blue below the goal and green at or above it", () => {
+    expect(hydrationBarColor(2.25, 2.5)).toBe("#3b82f6");
+    expect(hydrationBarColor(2.5, 2.5)).toBe("#16a34a");
+    expect(hydrationBarColor(3, 2.5)).toBe("#16a34a");
+    // Sums of 0.25 steps can land a hair under the goal in floating point; that still reached it.
+    expect(hydrationBarColor(2.5 - 1e-12, 2.5)).toBe("#16a34a");
   });
 
   it("gives water a card of its own next to Calories", () => {

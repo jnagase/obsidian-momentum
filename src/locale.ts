@@ -144,6 +144,13 @@ export function numericDateTime(date: Date | number | string): string {
   return new Date(date).toLocaleString(formatLocale(), { dateStyle: "short", timeStyle: "short" });
 }
 
+/** A time of day ("20:00") in the region's clock: "20:00" (pt-BR), "8:00 PM" (en-US). */
+export function clockText(hhmm: string): string {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
+  if (!m) return hhmm;
+  return wordsDate(new Date(2000, 0, 1, Number(m[1]), Number(m[2])), { hour: "numeric", minute: "2-digit" });
+}
+
 /**
  * A date written with words, in the texts' language, with the region's clock when it shows the time:
  * { month: "long" } → "December"; with hour/minute, 24 h on a phone in Brazil ("Dec 7, 2026, 21:57").

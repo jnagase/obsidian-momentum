@@ -93,9 +93,11 @@
 /* ===== Habits: monthly bullet-journal-style trackers (dots + weekly bars + rolling line) ===== */
 .pa-habits-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:12px}
 .pa-habit-card{border:1px solid var(--background-modifier-border);border-radius:10px;padding:12px;background:var(--background-secondary)}
-.pa-habit-top{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px}
+.pa-habit-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px}
 .pa-habit-name{font-size:.85rem;font-weight:600}
-.pa-habit-actions{display:flex;gap:6px;align-items:center}
+.pa-habit-actions{display:flex;gap:6px;align-items:center;margin-left:auto}
+.pa-habit-name{flex:1 1 8em;min-width:0}
+.pa-habit-remind{white-space:nowrap}
 .pa-streak{font-size:.72rem;white-space:nowrap}
 .pa-mini-btn{font-size:.68rem;padding:3px 9px;border-radius:6px;border:1px solid var(--background-modifier-border);background:var(--background-primary);color:var(--text-muted);cursor:pointer}
 .pa-mini-btn:hover{color:var(--text-normal)}

@@ -2,7 +2,7 @@ import { PAContext } from "../context";
 import { Habit } from "../types";
 import { ConfirmModal, FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
 import { todayLocal, ymd, dayTick } from "../util";
-import { wordsDate } from "../locale";
+import { clockText, wordsDate } from "../locale";
 import { habitDoneOn, habitStreak, streakFromDoneFn } from "../habitutil";
 import { drawRing, drawLineChart } from "../charts";
 import { ACCENT } from "../palette";
@@ -255,6 +255,12 @@ export class HabitTrackerModule {
       if (marked) mark.setCssStyles({ backgroundColor: color, color: "#fff" });
       mark.onclick = async () => { await this.ctx.store.toggleHabit(h, today); this.ctx.refresh(); };
     }
+    if (!isQuit) {
+      // The phone reminds at this time when the habit is not marked yet (Momentum Life app).
+      const bell = right.createEl("button", { text: h.remindAt ? `⏰ ${clockText(h.remindAt)}` : "⏰", cls: "pa-mini-btn pa-habit-remind" + (h.remindAt ? " on" : "") });
+      bell.setAttr("aria-label", h.remindAt ? `Reminder at ${clockText(h.remindAt)}. Change it` : "Set a reminder");
+      bell.onclick = () => this.openReminderModal(h);
+    }
     const del = right.createEl("button", { text: "🗑", cls: "pa-icon-btn" });
     del.onclick = () =>
       new ConfirmModal(this.ctx.app, `Remove habit "${h.name}"?`, async () => {
@@ -289,13 +295,32 @@ export class HabitTrackerModule {
           { value: "quit", label: "🚭 Quit — counts days, reset to restart" },
         ],
       },
+      { key: "remind", label: "Remind me at (optional)", type: "time", visibleWhen: (v) => v.type !== "quit" },
     ];
     new FormModal(this.ctx.app, "New habit", fields, async (v) => {
       const name = (v.name || "").trim();
       if (!name) return;
-      await this.ctx.store.saveHabit({ name, emoji: (v.emoji || "⭐").trim(), habitType: v.type === "quit" ? "quit" : "do", log: {} });
+      const remindAt = v.type !== "quit" && /^\d{1,2}:\d{2}$/.test(v.remind || "") ? v.remind : undefined;
+      await this.ctx.store.saveHabit({ name, emoji: (v.emoji || "⭐").trim(), habitType: v.type === "quit" ? "quit" : "do", log: {}, remindAt });
       this.ctx.refresh();
       toast("Habit created");
     }, "Create").open();
+  }
+
+  // ---- Reminder time of a habit ----
+  private openReminderModal(h: Habit): void {
+    const fields: FieldSpec[] = [
+      { key: "time", label: "Remind me at", type: "time", value: h.remindAt || "20:00" },
+    ];
+    const modal = new FormModal(this.ctx.app, `⏰ ${h.name}`, fields, async (v) => {
+      await this.ctx.store.setHabitReminder(h, v.time || "");
+      this.ctx.refresh();
+      toast(v.time ? `⏰ Reminder at ${clockText(v.time)} when it's not marked yet` : "Reminder removed");
+    }, "Save");
+    modal.open();
+    if (h.remindAt) {
+      const off = modal.contentEl.createEl("button", { text: "Remove reminder", cls: "pa-mini-btn pa-habit-remind-off" });
+      off.onclick = async () => { modal.close(); await this.ctx.store.setHabitReminder(h, ""); this.ctx.refresh(); toast("Reminder removed"); };
+    }
   }
 }

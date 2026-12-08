@@ -50,7 +50,7 @@ export function openExternal(url: string): void {
   }
 }
 
-export type FieldType = "text" | "textarea" | "number" | "date" | "dropdown" | "toggle" | "emoji";
+export type FieldType = "text" | "textarea" | "number" | "date" | "time" | "dropdown" | "toggle" | "emoji";
 
 export const EMOJI_DATA: Array<{ e: string; k: string }> = [
   { e: "📋", k: "board clipboard list tasks" }, { e: "✅", k: "check done ok task" },
@@ -155,8 +155,9 @@ export class FormModal extends Modal {
           });
           break;
         case "date":
+        case "time":
           setting.addText((t) => {
-            t.inputEl.type = "date";
+            t.inputEl.type = f.type;
             t.setValue(this.values[f.key]).onChange(onFieldChange);
           });
           break;

@@ -1,7 +1,7 @@
 import { PAContext } from "../context";
 import { Habit } from "../types";
 import { ConfirmModal, FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
-import { todayLocal, ymd, UI_LOCALE } from "../util";
+import { todayLocal, ymd, UI_LOCALE, dayTick } from "../util";
 import { habitDoneOn, habitStreak, streakFromDoneFn } from "../habitutil";
 import { drawRing, drawLineChart } from "../charts";
 import { ACCENT } from "../palette";
@@ -192,7 +192,7 @@ export class HabitTrackerModule {
     // Only label every 5th day (and the last) — 31 labels on one line chart would overlap.
     const labels = dates.map((ds, i) => {
       const day = Number(ds.slice(8, 10));
-      return day === 1 || day % 5 === 0 || i === dates.length - 1 ? String(day) : "";
+      return day === 1 || day % 5 === 0 || i === dates.length - 1 ? dayTick(ds) : "";
     });
     drawLineChart(card, labels, [{ name: "", color, values }], { height: 70, format: (n) => `${n}%` });
   }

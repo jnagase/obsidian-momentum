@@ -17,6 +17,12 @@ export function ymd(d: Date): string {
  */
 export const UI_LOCALE = "en-US";
 
+/** A chart's axis label for one day: "2026-12-05" → "05/12" (dd/mm). Every chart by day uses it. */
+export const dayTick = (date: string): string => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+
+/** A chart's axis label for one month: "2026-12" (or a date in it) → "12/26" (mm/yy). Every chart by month uses it. */
+export const monthTick = (month: string): string => `${month.slice(5, 7)}/${month.slice(2, 4)}`;
+
 export function todayLocal(): string {
   return ymd(new Date());
 }

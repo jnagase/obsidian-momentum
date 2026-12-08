@@ -1,7 +1,7 @@
 import { PAContext } from "../context";
 import { Meal, MealItem, MealLog } from "../types";
 import { ConfirmModal, toast, appendSidebarBtn } from "../ui";
-import { todayLocal, ymd, UI_LOCALE } from "../util";
+import { todayLocal, ymd, UI_LOCALE, dayTick } from "../util";
 import { drawRing, drawLineChart } from "../charts";
 import { searchFoods, FoodResult } from "../foodapi";
 
@@ -402,7 +402,7 @@ export class NutritionModule {
     for (let i = 6; i >= 0; i--) {
       const d = new Date(base); d.setDate(d.getDate() - i);
       const ds = ymd(d);
-      labels.push(ds.slice(5));
+      labels.push(dayTick(ds));
       values.push(calByDay.get(ds) || 0);
     }
     drawLineChart(card, labels, [{ name: "Calories", color: "#f59e0b", values }], { goal: this.ctx.config.calorieTarget, height: 220 });

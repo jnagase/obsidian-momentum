@@ -27,6 +27,10 @@ export function waterSteps(todayLiters: number): Array<{ label: string; liters: 
   if (todayLiters <= 0) return steps;
   return [...steps, ...[0.25, 0.5].map((l) => ({ label: `−${l * 1000}ml`, liters: -l }))];
 }
+/** The line under the Hydration chart: what was drunk today and the goal, each named. */
+export function hydrationTodayText(todayLiters: number, goalLiters: number): string {
+  return `Today: ${todayLiters.toFixed(2)} L of ${goalLiters.toFixed(2)} L goal`;
+}
 /** Months back to show on the finance bar chart. */
 const BARS_MONTHS = 6;
 /** How many open tasks the "Open tasks" card shows before "load more" — same pattern
@@ -375,9 +379,9 @@ export class CockpitModule {
     const waterCard = this.barCard(root, "💧 Hydration (7d)");
     const waterTarget = cfg.waterTarget || 2.5;
     const waterData = days.map((d) => ({ label: dayTick(d), value: waterLog[d] || 0 }));
-    drawBars(waterCard, waterData, Math.max(waterTarget, ...waterData.map((d) => d.value)), "#3b82f6", 110, (n) => (n ? n.toFixed(2) : "0"));
+    drawBars(waterCard, waterData, Math.max(waterTarget, ...waterData.map((d) => d.value)), "#3b82f6", 110, (n) => (n ? n.toFixed(2) : "0"), waterTarget);
     const waterToday = waterLog[today] || 0;
-    waterCard.createDiv({ cls: "pa-muted", text: `${waterToday.toFixed(2)}/${waterTarget}L today` });
+    waterCard.createDiv({ cls: "pa-muted", text: hydrationTodayText(waterToday, waterTarget) });
     const waterRow = waterCard.createDiv({ cls: "pa-cockpit-quickrow" });
     for (const step of waterSteps(waterToday)) {
       const b = waterRow.createEl("button", { text: step.label, cls: "pa-mini-btn" });

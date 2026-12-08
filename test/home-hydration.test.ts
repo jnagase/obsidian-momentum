@@ -7,7 +7,7 @@ vi.mock("obsidian", async (importOriginal) => {
   const blank = class {};
   return { SuggestModal: blank, Menu: blank, Setting: blank, FuzzySuggestModal: blank, AbstractInputSuggest: blank, ...real };
 });
-const { waterSteps } = await import("../src/modules/cockpit");
+const { waterSteps, hydrationTodayText } = await import("../src/modules/cockpit");
 const { PADataStore } = await import("../src/data");
 
 // =====================================================================================
@@ -33,6 +33,11 @@ describe("Hydration card water buttons", () => {
     const fake = { fileAt: () => ({}), patchFrontmatter: async (_f: unknown, fn: (fm: Record<string, unknown>) => void) => fn(fm) };
     await PADataStore.prototype.addWater.call(fake as never, "2026-12-07", -0.5);
     expect((fm.log as Record<string, number>)["2026-12-07"]).toBe(0);
+  });
+
+  it("names what was drunk and the goal under the chart", () => {
+    expect(hydrationTodayText(0.25, 2.5)).toBe("Today: 0.25 L of 2.50 L goal");
+    expect(hydrationTodayText(0, 3)).toBe("Today: 0.00 L of 3.00 L goal");
   });
 
   it("gives water a card of its own next to Calories", () => {

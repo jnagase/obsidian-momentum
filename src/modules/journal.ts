@@ -5,7 +5,8 @@ import {
   BUILTIN_TEMPLATES, JournalTemplate, JournalEntry, renderTemplateBody, findTemplate,
   CHECKIN_QUESTIONS, checkinOption,
 } from "../journal";
-import { todayLocal, UI_LOCALE } from "../util";
+import { todayLocal } from "../util";
+import { wordsDate } from "../locale";
 
 /**
  * Journaling page (MVP+). A dashboard, not a custom editor: starting an entry asks a quick
@@ -104,7 +105,7 @@ export class JournalModule {
     const head = card.createDiv({ cls: "pa-cal-head" });
     head.createSpan({
       cls: "pa-cal-title",
-      text: new Date(this.calYear, this.calMonth, 1).toLocaleString(UI_LOCALE, { month: "long", year: "numeric" }),
+      text: wordsDate(new Date(this.calYear, this.calMonth, 1), { month: "long", year: "numeric" }),
     });
     const nav = head.createDiv({ cls: "pa-journal-cal-nav" });
     const prev = nav.createEl("button", { text: "←", cls: "pa-icon-btn" });
@@ -204,7 +205,7 @@ export class JournalModule {
 
   private prettyDate(ds: string): string {
     const d = new Date(ds + "T00:00:00");
-    return d.toLocaleDateString(UI_LOCALE, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+    return wordsDate(d, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
   }
 }
 

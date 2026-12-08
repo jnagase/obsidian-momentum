@@ -4,7 +4,7 @@ import { DriveViewConfig } from "./driveBrowser";
 import { ConfirmModal } from "./ui";
 import { DriveSyncSummary, DriveIssueCategory, DriveProgress, walkRemoteTree, isObsidianConfigSyncPath } from "./driveSync";
 import { ACCENT } from "./palette";
-import { UI_LOCALE } from "./util";
+import { numericDate, wordsDate } from "./locale";
 
 /** Enriched per-file status after an on-demand "Check Drive" (adds drive-only / diverged / remote). */
 type CheckStatus = "synced" | "local" | "pending" | "diverged" | "remote" | "drive";
@@ -52,7 +52,7 @@ function relTime(ms: number): string {
   const d = Math.round(h / 24);
   if (d === 1) return "yesterday";
   if (d < 30) return `${d}d ago`;
-  return new Date(ms).toLocaleDateString(UI_LOCALE);
+  return numericDate(ms);
 }
 
 /** Top-level folder a path belongs to ("" → vault root). */
@@ -722,7 +722,7 @@ export class FileManagerView extends ItemView {
     for (let i = 11; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      labels.push(d.toLocaleString(UI_LOCALE, { month: "short" }));
+      labels.push(wordsDate(d, { month: "short" }));
       values.push(monthly.get(key) ?? 0);
     }
     drawLineChart(sec, labels, [{ name: "Modified", color: PALETTE[1], values }], { height: 200 });

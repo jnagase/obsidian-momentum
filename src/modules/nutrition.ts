@@ -1,7 +1,8 @@
 import { PAContext } from "../context";
 import { Meal, MealItem, MealLog } from "../types";
 import { ConfirmModal, toast, appendSidebarBtn } from "../ui";
-import { todayLocal, ymd, UI_LOCALE, dayTick } from "../util";
+import { todayLocal, ymd, dayTick } from "../util";
+import { wordsDate } from "../locale";
 import { drawRing, drawLineChart } from "../charts";
 import { searchFoods, FoodResult } from "../foodapi";
 
@@ -356,7 +357,7 @@ export class NutritionModule {
     card.createEl("h3", { text: "📅 Meal calendar", cls: "pa-panel-title" });
     const header = card.createDiv({ cls: "pa-cal-head" });
     const prev = header.createEl("button", { text: "←", cls: "pa-icon-btn" });
-    header.createSpan({ text: new Date(this.calYear, this.calMonth, 1).toLocaleString(UI_LOCALE, { month: "long", year: "numeric" }), cls: "pa-cal-title" });
+    header.createSpan({ text: wordsDate(new Date(this.calYear, this.calMonth, 1), { month: "long", year: "numeric" }), cls: "pa-cal-title" });
     const next = header.createEl("button", { text: "→", cls: "pa-icon-btn" });
     prev.onclick = () => { this.calMonth--; if (this.calMonth < 0) { this.calMonth = 11; this.calYear--; } this.ctx.refresh(); };
     next.onclick = () => { this.calMonth++; if (this.calMonth > 11) { this.calMonth = 0; this.calYear++; } this.ctx.refresh(); };

@@ -83,10 +83,11 @@ describe("lookupBarcode", () => {
 });
 
 // =====================================================================================
-// Dates in the UI are English, like the rest of the UI.
+// Dates in the UI go through src/locale.ts.
 //
-// "default" or no locale formats with the device's language: on a phone set to Portuguese the UI showed
-// "Apply to dezembro" and "seg., 7 de dez." inside English text. Dates use UI_LOCALE (src/util.ts).
+// "default" or no locale formats with whatever the runtime says: on a phone set to Portuguese the UI showed
+// "Apply to dezembro" and "seg., 7 de dez." inside English text. Numeric dates follow the device's region and
+// dates with words follow the texts' language; both live in src/locale.ts, and nowhere else formats a date.
 // =====================================================================================
 
 describe("date formatting locale", () => {
@@ -96,11 +97,12 @@ describe("date formatting locale", () => {
       return statSync(p).isDirectory() ? files(p) : p.endsWith(".ts") ? [p] : [];
     });
 
-  it("no date is formatted with the device's locale", () => {
+  it("no date is formatted outside src/locale.ts", () => {
     const bad: string[] = [];
     for (const f of files(join(__dirname, "..", "src"))) {
+      if (f.endsWith("locale.ts")) continue;
       readFileSync(f, "utf8").split(/\r?\n/).forEach((line, i) => {
-        if (/toLocale(Date|Time)?String\(\s*("default"|undefined|\))/.test(line) && /Date\(|\bd\.|date/i.test(line)) bad.push(`${f}:${i + 1}: ${line.trim()}`);
+        if (/toLocale(Date|Time)String\(|Date\([^)]*\)\.toLocaleString\(|d\.toLocaleString\(/.test(line)) bad.push(`${f}:${i + 1}: ${line.trim()}`);
       });
     }
     expect(bad).toEqual([]);

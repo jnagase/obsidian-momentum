@@ -20,7 +20,8 @@ import { authorizeHealth, completeHealthAuth, ensureFreshHealthToken, revokeHeal
 import { HEALTH_REDIRECT_URI } from "./healthdomain";
 import { runHealthSync } from "./healthSync";
 import { decideImporter, importerFromFrontmatter, ImporterInfo } from "./healthImporter";
-import { todayLocal, UI_LOCALE } from "./util";
+import { todayLocal } from "./util";
+import { numericDateTime } from "./locale";
 import { DriveFolderPicker } from "./driveFolderPicker";
 import { isProActive, proNeedsRecheck, validateLicense, PRO_BETA_FREE, PRO_PRICE, PRO_CHECKOUT_URL, PRO_BETA_OFFER, ProState } from "./pro";
 interface PASettings {
@@ -1743,7 +1744,7 @@ export default class MomentumPlugin extends Plugin implements PAHost {
     const decision = decideImporter(this.getDriveDeviceId(), this.healthImporter(), Date.now(), !silent);
     if (decision.action === "skip") return;
     if (decision.action === "ask") {
-      const when = decision.importer.last ? new Date(decision.importer.last).toLocaleString(UI_LOCALE) : "not yet";
+      const when = decision.importer.last ? numericDateTime(decision.importer.last) : "not yet";
       const ok = await new Promise<boolean>((resolve) => {
         let decided = false;
         const modal = new ConfirmModal(this.app,
@@ -2864,14 +2865,14 @@ class PASettingTab extends PluginSettingTab {
           });
 
         if (healthConnected) {
-          const last = s.healthLastSync ? new Date(s.healthLastSync).toLocaleString(UI_LOCALE) : "never";
+          const last = s.healthLastSync ? numericDateTime(s.healthLastSync) : "never";
           const imp = this.plugin.healthImporter();
           const mine = this.plugin.isHealthImporter();
           new Setting(containerEl)
             .setName("Importer device")
             .setDesc(mine
               ? "This device imports from Google. Your other devices read the notes it writes."
-              : `${imp?.name ?? "Another device"} imports from Google (last: ${imp?.last ? new Date(imp.last).toLocaleString(UI_LOCALE) : "not yet"}). This device reads its notes, and takes over by itself after a day without imports.`)
+              : `${imp?.name ?? "Another device"} imports from Google (last: ${imp?.last ? numericDateTime(imp.last) : "not yet"}). This device reads its notes, and takes over by itself after a day without imports.`)
             .addButton((b) => {
               if (mine) { b.setButtonText("This device").setDisabled(true); return; }
               b.setButtonText("Use this device").onClick(async () => { await this.plugin.claimHealthImporter(); rerender(); });

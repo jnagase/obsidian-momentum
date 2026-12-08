@@ -103,8 +103,8 @@ const at = (day: Date, minutes: number): Date => {
   return d;
 };
 
-/** Liters, in the region's format: "1,2 L". */
-const liters = (n: number): string => `${fmtDecimal(Math.round(n * 10) / 10, 1)} L`;
+/** Liters, in the region's format with two decimals like the Home Hydration card: "0,75 L", never rounded to "0,8 L". */
+const liters = (n: number): string => `${fmtDecimal(Math.round(n * 100) / 100, 2)} L`;
 
 /**
  * The reminders still due from `now` until the end of tomorrow. Days after today count as nothing done yet: the app

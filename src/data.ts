@@ -217,6 +217,16 @@ function str(v: unknown): string {
   if (typeof v === "number" || typeof v === "boolean") return String(v);
   return JSON.stringify(v);
 }
+/**
+ * A habit's reminder time as "HH:MM". YAML may write it unquoted (remind_at: 07:30), and a YAML 1.1 reader takes that
+ * as a base-60 number (450 = 7 h 30 min), so a number is read back as minutes.
+ */
+function habitTime(v: unknown): string {
+  if (typeof v === "number" && Number.isInteger(v) && v >= 0 && v < 24 * 60) return `${String(Math.floor(v / 60)).padStart(2, "0")}:${String(v % 60).padStart(2, "0")}`;
+  const m = typeof v === "string" ? /^(\d{1,2}):(\d{2})$/.exec(v.trim()) : null;
+  return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? `${m[1].padStart(2, "0")}:${m[2]}` : "";
+}
+
 function num(v: unknown): number {
   if (typeof v === "number") return isNaN(v) ? 0 : v;
   if (typeof v === "string") { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
@@ -2048,7 +2058,7 @@ export class PADataStore {
         lastReset: str(m.lastReset),
         modified: str(m.modified),
         path: f.path,
-        ...(str(m.remind_at) ? { remindAt: str(m.remind_at) } : {}),
+        ...(habitTime(m.remind_at) ? { remindAt: habitTime(m.remind_at) } : {}),
       };
     });
   }

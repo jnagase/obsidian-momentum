@@ -120,3 +120,19 @@ describe("quiet hours and times", () => {
     expect(new Set(rs.map((r) => r.key.split(":").find((p) => /^\d{4}-/.test(p))))).toEqual(new Set(["2026-12-08", "2026-12-09"]));
   });
 });
+
+describe("a habit's reminder time in its note", () => {
+  it("is read back whether YAML kept it as text or as a base-60 number", async () => {
+    const { PADataStore, setDataRoot } = await import("../src/data");
+    const { TFile } = await import("obsidian");
+    setDataRoot("M");
+    const notes: Record<string, unknown> = { "M/Habits/A.md": { name: "A", remind_at: "7:30" }, "M/Habits/B.md": { name: "B", remind_at: 450 }, "M/Habits/C.md": { name: "C", remind_at: "late" } };
+    const file = (p: string) => Object.assign(new TFile(), { path: p, basename: p.split("/").pop()!.replace(".md", ""), extension: "md" });
+    const app = {
+      vault: { getMarkdownFiles: () => Object.keys(notes).map(file), getAbstractFileByPath: () => null },
+      metadataCache: { getFileCache: (f: { path: string }) => ({ frontmatter: notes[f.path] }), on: () => undefined },
+    } as unknown as ConstructorParameters<typeof PADataStore>[0];
+    const byName = Object.fromEntries(new PADataStore(app).loadHabits().map((h) => [h.name, h.remindAt]));
+    expect(byName).toEqual({ A: "07:30", B: "07:30", C: undefined });
+  });
+});

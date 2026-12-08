@@ -190,3 +190,28 @@ describe("average burn (Health) shown as a reference", () => {
     }, TODAY)).toBe(2400);
   });
 });
+
+// =====================================================================================
+// Found testing on iOS (momentum-life-app#74).
+// =====================================================================================
+
+describe("a new goal back-dated before the current one", () => {
+  it("becomes today's goal: periods from its start day on are replaced", () => {
+    // A cut started this morning, then a bulk entered as "new goal from 3 days ago".
+    let cfg = startGoal({ ...defaultConfig(), calorieTarget: 2000 }, TODAY, { phase: "cut", kcal: 1600, protein: 150, carbs: 140 }, TODAY);
+    cfg = startGoal(cfg, "2026-12-05", { phase: "bulk", kcal: 2800, protein: 150, carbs: 140 }, TODAY);
+    expect(goalOn(cfg, TODAY)).toMatchObject({ phase: "bulk", kcal: 2800 });
+    expect(goalOn(cfg, "2026-12-04")).toMatchObject({ from: SINCE_ALWAYS, kcal: 2000 });
+    expect(goalPeriods(cfg).map((p) => p.from)).toEqual([SINCE_ALWAYS, "2026-12-05"]);
+    expect(cfg.calorieTarget).toBe(2800);
+  });
+
+  it("keeps earlier periods untouched", () => {
+    let cfg = startGoal(defaultConfig(), "2026-09-01", { phase: "bulk", kcal: 2800, protein: 0, carbs: 0 }, "2026-09-01");
+    cfg = startGoal(cfg, "2026-11-15", { phase: "cut", kcal: 1800, protein: 0, carbs: 0 }, TODAY);
+    cfg = startGoal(cfg, "2026-12-01", { phase: "maintain", kcal: 2200, protein: 0, carbs: 0 }, TODAY);
+    expect(goalPeriods(cfg).map((p) => [p.from, p.phase])).toEqual([
+      [SINCE_ALWAYS, undefined], ["2026-09-01", "bulk"], ["2026-11-15", "cut"], ["2026-12-01", "maintain"],
+    ]);
+  });
+});

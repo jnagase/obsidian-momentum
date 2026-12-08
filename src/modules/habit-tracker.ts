@@ -20,6 +20,19 @@ const ROLLING_WINDOW = 7;
 /** The first tab: an overview dashboard fused with monthly habit trackers (bullet-journal
  *  style: a dot row for daily completion, a weekly bar chart, and a rolling-rate line —
  *  all three chart styles per habit, for the selected month). */
+/**
+ * Axis labels for a month of days: the 1st, every 5th day and the last — 31 labels on one line chart would overlap.
+ * A label less than 3 days before the last is left out, or "30/12" and "31/12" run into each other.
+ */
+export function sparseDayLabels(dates: string[], tick: (ds: string) => string): string[] {
+  const last = dates.length - 1;
+  return dates.map((ds, i) => {
+    if (i === last) return tick(ds);
+    const day = Number(ds.slice(8, 10));
+    return (day === 1 || day % 5 === 0) && last - i >= 3 ? tick(ds) : "";
+  });
+}
+
 export class HabitTrackerModule {
   private ctx: PAContext;
   private calMonth: number;
@@ -190,11 +203,7 @@ export class HabitTrackerModule {
       }
       return Math.round((done / ROLLING_WINDOW) * 100);
     });
-    // Only label every 5th day (and the last) — 31 labels on one line chart would overlap.
-    const labels = dates.map((ds, i) => {
-      const day = Number(ds.slice(8, 10));
-      return day === 1 || day % 5 === 0 || i === dates.length - 1 ? dayTick(ds) : "";
-    });
+    const labels = sparseDayLabels(dates, dayTick);
     drawLineChart(card, labels, [{ name: "", color, values }], { height: 70, format: (n) => `${n}%` });
   }
 

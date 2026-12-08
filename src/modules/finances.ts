@@ -1,7 +1,7 @@
 import { PAContext } from "../context";
 import { RecurringItem, Transaction, SavingsBucket } from "../types";
 import { ConfirmModal, FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
-import { todayLocal, UI_LOCALE } from "../util";
+import { todayLocal, UI_LOCALE, monthTick } from "../util";
 import { drawRing, drawDonut, drawLineChart } from "../charts";
 import { ACCENT, ACCENT_ALT } from "../palette";
 
@@ -173,7 +173,7 @@ export class FinancesModule {
     // charts (this one, plus "Income vs expenses" further down) which was one too many;
     // consolidating here shows both "how the month went" and "the overall trend" at once.
     const chartCol = card.createDiv({ cls: "pa-networth-chart" });
-    const labels = chartKeys.map((k) => `${MONTHS[Number(k.slice(5, 7)) - 1]} ${k.slice(2, 4)}`);
+    const labels = chartKeys.map(monthTick);
     const balanceValues = chartKeys.map((k) => Math.round(this.cumulativeThrough(txs, k)));
     const incomeValues = chartKeys.map((k) => Math.round(this.sumByType(txs.filter((t) => t.date.startsWith(k)), "income")));
     const expenseValues = chartKeys.map((k) => Math.round(this.sumByType(txs.filter((t) => t.date.startsWith(k)), "expense")));

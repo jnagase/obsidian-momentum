@@ -1,7 +1,7 @@
 import { App, ItemView, TFile, WorkspaceLeaf, debounce } from "obsidian";
 import { PAContext } from "./context";
 import { PADataStore, DATA_ROOT } from "./data";
-import { todayLocal } from "./util";
+import { todayLocal, dayTick } from "./util";
 import { drawRing, drawDonut, drawBars } from "./charts";
 import { StudyCard, Task, Exercise } from "./types";
 import { weightUnit, kgToDisplay } from "./loaders";
@@ -523,7 +523,7 @@ export class PASideView extends ItemView {
     const recent = workouts.slice(0, 8).reverse();
     if (recent.length) {
       const sec = this.section(root, "Recent durations (min)");
-      const data = recent.map((w) => ({ label: w.date.slice(5), value: w.duration }));
+      const data = recent.map((w) => ({ label: dayTick(w.date), value: w.duration }));
       drawBars(sec, data, Math.max(...data.map((d) => d.value), 1), ACCENT);
     }
 
@@ -628,7 +628,7 @@ export class PASideView extends ItemView {
 
     // Completions over the last 7 days as bars.
     const days = this.lastNDates(7);
-    const data = days.map((d) => ({ label: d.slice(5), value: habits.filter((h) => h.log && h.log[d]).length }));
+    const data = days.map((d) => ({ label: dayTick(d), value: habits.filter((h) => h.log && h.log[d]).length }));
     if (habits.length) {
       const chart = this.section(root, "Last 7 days");
       drawBars(chart, data, Math.max(habits.length, 1), ACCENT);

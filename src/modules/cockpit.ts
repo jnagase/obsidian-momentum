@@ -1,7 +1,7 @@
 import { PAContext } from "../context";
 import { Board, Habit, StudyCard, Task, Workout, MealLog, Transaction } from "../types";
 import { FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
-import { todayLocal, ymd, UI_LOCALE } from "../util";
+import { todayLocal, ymd, UI_LOCALE, dayTick, monthTick } from "../util";
 import { drawBars, drawDonut } from "../charts";
 import { habitDoneOn, habitStreak } from "../habitutil";
 import { ACCENT } from "../palette";
@@ -237,7 +237,7 @@ export class CockpitModule {
         const pct = habits.length ? Math.round((done / habits.length) * 100) : 0;
         const row = rows.createDiv({ cls: "pa-cockpit-hbar-row" });
         const labelRow = row.createDiv({ cls: "pa-progress-label" });
-        labelRow.createSpan({ text: i === 0 ? "Today" : ds.slice(5) });
+        labelRow.createSpan({ text: i === 0 ? "Today" : dayTick(ds) });
         labelRow.createSpan({ text: `${done}/${habits.length}`, cls: "pa-muted" });
         const track = row.createDiv({ cls: "pa-progress-track" });
         const fill = track.createDiv({ cls: "pa-progress-fill pa-cockpit-hbar-fill" });
@@ -345,20 +345,19 @@ export class CockpitModule {
   ): void {
     this.renderTaskCharts(root, tasks, cfg);
     const days = this.lastDays(BARS_DAYS);
-    const dayLabel = (ds: string) => ds.slice(8, 10);
 
     // Fitness — minutes per day.
     const fitCard = this.barCard(root, "🏋️ Workout minutes (7d)");
     const minsByDay = new Map<string, number>();
     workouts.forEach((w) => minsByDay.set(w.date, (minsByDay.get(w.date) || 0) + w.duration));
-    const fitData = days.map((d) => ({ label: dayLabel(d), value: minsByDay.get(d) || 0 }));
+    const fitData = days.map((d) => ({ label: dayTick(d), value: minsByDay.get(d) || 0 }));
     drawBars(fitCard, fitData, Math.max(1, ...fitData.map((d) => d.value)), "#16a34a", 110);
 
     // Nutrition — calories per day + water quick actions.
     const nutCard = this.barCard(root, "🥗 Calories (7d)");
     const calByDay = new Map<string, number>();
     mealLogs.forEach((m) => calByDay.set(m.date, (calByDay.get(m.date) || 0) + m.totalCal));
-    const calData = days.map((d) => ({ label: dayLabel(d), value: Math.round(calByDay.get(d) || 0) }));
+    const calData = days.map((d) => ({ label: dayTick(d), value: Math.round(calByDay.get(d) || 0) }));
     drawBars(nutCard, calData, Math.max(cfg.calorieTarget || 2000, ...calData.map((d) => d.value)), "#f59e0b", 110);
     const waterToday = waterLog[today] || 0;
     const waterTarget = cfg.waterTarget || 2.5;
@@ -381,7 +380,7 @@ export class CockpitModule {
       const monthTx = txs.filter((t) => t.date.startsWith(k));
       const net = monthTx.filter((t) => t.type === "income").reduce((a, t) => a + t.amount, 0)
         - monthTx.filter((t) => t.type === "expense").reduce((a, t) => a + t.amount, 0);
-      return { label: k.slice(5), value: Math.round(net) };
+      return { label: monthTick(k), value: Math.round(net) };
     });
     // Keep the minus sign in front of the currency symbol ("-R$6003", not "R$-6003").
     const money = (n: number) => (n < 0 ? `-${cur}${Math.abs(n)}` : `${cur}${n}`);
@@ -410,7 +409,7 @@ export class CockpitModule {
       const ds = t.modified.slice(0, 10);
       doneByDay.set(ds, (doneByDay.get(ds) || 0) + 1);
     });
-    const doneData = days.map((d) => ({ label: d.slice(8, 10), value: doneByDay.get(d) || 0 }));
+    const doneData = days.map((d) => ({ label: dayTick(d), value: doneByDay.get(d) || 0 }));
     drawBars(doneCard, doneData, Math.max(1, ...doneData.map((d) => d.value)), ACCENT, 110);
 
     // Completion % per board (every board, not just the one selected above) — a quick

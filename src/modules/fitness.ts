@@ -1,7 +1,7 @@
 import { PAContext } from "../context";
 import { Exercise, ExerciseKind, Split, Workout, WorkoutExercise, DEFAULT_SPLITS } from "../types";
 import { ConfirmModal, FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
-import { todayLocal, ymd, UI_LOCALE } from "../util";
+import { todayLocal, ymd, UI_LOCALE, dayTick } from "../util";
 import { drawRing, drawLineChart, LineSeries } from "../charts";
 import { computePace } from "../data";
 import { weightUnit, kgToDisplay, displayToKg } from "../loaders";
@@ -306,7 +306,7 @@ export class FitnessModule {
     kgInput.onkeydown = (e) => { if (e.key === "Enter") doSave(); };
 
     // Trend chart (weight over time) with the goal line.
-    const labels = dates.map((d) => d.slice(5));
+    const labels = dates.map(dayTick);
     const series: LineSeries[] = [{ name: "Weight", color: ACCENT, values: dates.map((d) => kgToDisplay(log[d], u)) }];
     drawLineChart(card, labels, series, { height: 200, goal: goal > 0 ? kgToDisplay(goal, u) : undefined, format: (n) => `${n} ${UL}` });
 
@@ -333,7 +333,7 @@ export class FitnessModule {
     sel.onchange = () => { this.weightSplit = sel.value; this.ctx.refresh(); };
 
     const splitWorkouts = workouts.filter((w) => w.split === this.weightSplit).sort((a, b) => a.date.localeCompare(b.date));
-    const labels = splitWorkouts.map((w) => w.date.slice(5));
+    const labels = splitWorkouts.map((w) => dayTick(w.date));
     const exs = exercises.filter((e) => e.split === this.weightSplit && e.kind !== "cardio");
     const series: LineSeries[] = exs.map((ex, i) => ({
       name: ex.name,
@@ -360,7 +360,7 @@ export class FitnessModule {
     for (let i = 29; i >= 0; i--) {
       const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
       const key = ymd(d);
-      labels.push(key.slice(5));
+      labels.push(dayTick(key));
       const min = days[key]?.sleepMin;
       values.push(min ? Math.round((min / 60) * 10) / 10 : null);
     }

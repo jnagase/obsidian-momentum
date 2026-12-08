@@ -98,6 +98,7 @@ export function mapMealLog(fm: Frontmatter, basename: string, path: string): Mea
     totalCal: num(fm.calories),
     totalProtein: num(fm.protein),
     totalCarbs: num(fm.carbs),
+    ...(fm.fat !== undefined && fm.fat !== null && fm.fat !== "" ? { totalFat: num(fm.fat) } : {}),
     items: coerce<MealItem[]>(fm.items, []),
     path,
   };
@@ -170,8 +171,25 @@ export function txToEntry(t: Transaction): Frontmatter {
 export function entryToTransaction(e: Frontmatter, notePath: string): Transaction {
   return mapTransaction(e, str(e.id), notePath);
 }
+/**
+ * A meal log's totals, as stored in its entry (grams to one decimal, so no 6.8999999 in the note). Fat only when a food carried it (picked from the food search), so
+ * logs typed by hand keep their old shape.
+ */
+const round1 = (n: number): number => Math.round(n * 10) / 10;
+
+export function mealItemTotals(items: MealItem[]): { calories: number; protein: number; carbs: number; fat?: number } {
+  const sum = (f: (it: MealItem) => unknown): number => items.reduce((s, it) => s + (Number(f(it)) || 0), 0);
+  const out: { calories: number; protein: number; carbs: number; fat?: number } = {
+    calories: sum((it) => it.cal),
+    protein: round1(sum((it) => it.protein)),
+    carbs: round1(sum((it) => it.carbs)),
+  };
+  if (items.some((it) => it.fat !== undefined)) out.fat = round1(sum((it) => it.fat));
+  return out;
+}
+
 export function mealLogToEntry(l: MealLog): Frontmatter {
-  return { id: l.id, date: l.date, meal: l.mealId, calories: l.totalCal, protein: l.totalProtein, carbs: l.totalCarbs, items: l.items };
+  return { id: l.id, date: l.date, meal: l.mealId, calories: l.totalCal, protein: l.totalProtein, carbs: l.totalCarbs, ...(l.totalFat !== undefined ? { fat: l.totalFat } : {}), items: l.items };
 }
 export function entryToMealLog(e: Frontmatter, notePath: string): MealLog {
   return mapMealLog(e, str(e.id), notePath);

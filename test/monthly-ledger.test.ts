@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  txToEntry, entryToTransaction, mealLogToEntry, entryToMealLog, workoutToEntry, entryToWorkout,
+  txToEntry, entryToTransaction, mealLogToEntry, mealItemTotals, entryToMealLog, workoutToEntry, entryToWorkout,
   renderFinanceTable, renderNutritionTable, renderFitnessTable, planMonthlyConsolidation, monthLabel,
   sortEntriesByDateId, mergeEntriesById,
 } from "../src/loaders";
@@ -33,6 +33,27 @@ describe("domain ⇄ entry round-trip (no field loss)", () => {
       items: [{ name: "Rice", qty: 100, unit: "g", cal: 130, protein: 3, carbs: 28 }], path: "x",
     };
     expect(entryToMealLog(mealLogToEntry(l), "m.md")).toEqual({ ...l, path: "m.md" });
+  });
+
+  it("meal log round-trips fat when it has it, and stays without it when it does not", () => {
+    const l: MealLog = {
+      id: "m2", date: "2026-12-07", mealId: "lunch", totalCal: 89, totalProtein: 1.1, totalCarbs: 22.8, totalFat: 0.3,
+      items: [{ name: "Banana", qty: 100, unit: "g", cal: 89, protein: 1.1, carbs: 22.8, fat: 0.3 }], path: "x",
+    };
+    expect(mealLogToEntry(l).fat).toBe(0.3);
+    expect(entryToMealLog(mealLogToEntry(l), "m.md")).toEqual({ ...l, path: "m.md" });
+    const old = entryToMealLog({ id: "m3", date: "2026-10-03", meal: "lunch", calories: 100, protein: 1, carbs: 2, items: [] }, "m.md");
+    expect("totalFat" in old).toBe(false);
+    expect("fat" in mealLogToEntry(old)).toBe(false);
+  });
+
+  it("meal totals add fat only when a food carried it", () => {
+    expect(mealItemTotals([{ name: "Rice", qty: 100, unit: "g", cal: 130, protein: 3, carbs: 28 }])).toEqual({ calories: 130, protein: 3, carbs: 28 });
+    expect(mealItemTotals([
+      { name: "Banana", qty: 150, unit: "g", cal: 134, protein: 1.6, carbs: 34.3, fat: 0.5 },
+      { name: "Typed by hand", qty: 1, unit: "g", cal: 50 },
+      { name: "Oats", qty: 40, unit: "g", cal: 150, protein: 5.3, carbs: 27, fat: 2.8 },
+    ])).toEqual({ calories: 334, protein: 6.9, carbs: 61.3, fat: 3.3 });
   });
 
   it("workout round-trips (exercises + kind)", () => {

@@ -2048,7 +2048,19 @@ export class PADataStore {
         lastReset: str(m.lastReset),
         modified: str(m.modified),
         path: f.path,
+        ...(str(m.remind_at) ? { remindAt: str(m.remind_at) } : {}),
       };
+    });
+  }
+
+  /** Sets the time the phone reminds of a habit ("HH:MM"), or removes it (empty). */
+  async setHabitReminder(habit: Habit, time: string): Promise<void> {
+    const f = this.app.vault.getAbstractFileByPath(habit.path || "");
+    if (!(f instanceof TFile)) return;
+    const t = /^\d{1,2}:\d{2}$/.test(time.trim()) ? time.trim().padStart(5, "0") : "";
+    await this.patchFrontmatter(f, (fm) => {
+      if (t) fm.remind_at = t; else delete fm.remind_at;
+      fm.modified = new Date().toISOString();
     });
   }
 
@@ -2062,6 +2074,7 @@ export class PADataStore {
       log: h.log || {},
       created: h.created || todayLocal(),
       lastReset: h.lastReset || todayLocal(),
+      remind_at: h.remindAt || undefined,
       modified: new Date().toISOString(),
     };
     await this.writeFile(`Habits/${safeName(h.name)}.md`, this.buildDoc(meta, `# ${h.name}\n`));

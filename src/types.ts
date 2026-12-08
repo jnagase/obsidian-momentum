@@ -66,6 +66,8 @@ export interface Habit {
   lastReset?: string;
   modified?: string;
   path?: string; // present when stored as an individual file
+  /** "HH:MM": the phone reminds at this time when the habit is not marked yet (the app's reminders). */
+  remindAt?: string;
 }
 
 export type ExerciseKind = "strength" | "cardio";

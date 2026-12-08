@@ -4,7 +4,7 @@ import { DriveViewConfig } from "./driveBrowser";
 import { ConfirmModal } from "./ui";
 import { DriveSyncSummary, DriveIssueCategory, DriveProgress, walkRemoteTree, isObsidianConfigSyncPath } from "./driveSync";
 import { ACCENT } from "./palette";
-import { numericDate, wordsDate } from "./locale";
+import { fmtDecimal, fmtNumber, numericDate, wordsDate } from "./locale";
 
 /** Enriched per-file status after an on-demand "Check Drive" (adds drive-only / diverged / remote). */
 type CheckStatus = "synced" | "local" | "pending" | "diverged" | "remote" | "drive";
@@ -38,9 +38,9 @@ const PALETTE = [ACCENT, "#3b82f6", "#16a34a", "#f59e0b", "#ef4444", "#0ea5e9", 
 
 function humanSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  if (bytes < 1024 * 1024) return `${fmtDecimal(bytes / 1024, 1)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${fmtDecimal(bytes / (1024 * 1024), 1)} MB`;
+  return `${fmtDecimal(bytes / (1024 * 1024 * 1024), 2)} GB`;
 }
 
 function relTime(ms: number): string {
@@ -621,10 +621,10 @@ export class FileManagerView extends ItemView {
       c.createDiv({ cls: "pa-stat-value", text: value });
       c.createDiv({ cls: "pa-stat-label", text: label });
     };
-    stat("Files", String(fileCount));
+    stat("Files", fmtNumber(fileCount));
     stat("Total size", humanSize(totalSize));
     stat("File types", String(byType.size));
-    stat("Notes", String(this.app.vault.getMarkdownFiles().length));
+    stat("Notes", fmtNumber(this.app.vault.getMarkdownFiles().length));
 
     // Mobile tip: a big first sync can outlast the phone's screen timeout, and a locked screen
     // can suspend the sync mid-run. Tell users how to keep the screen awake until it finishes.

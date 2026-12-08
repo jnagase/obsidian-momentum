@@ -2,7 +2,7 @@ import { PAContext } from "../context";
 import { Exercise, ExerciseKind, Split, Workout, WorkoutExercise, DEFAULT_SPLITS } from "../types";
 import { ConfirmModal, FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
 import { todayLocal, ymd, dayTick } from "../util";
-import { fmtNumber, wordsDate } from "../locale";
+import { fmtNumber, fmtUpTo, numericDate, wordsDate } from "../locale";
 import { drawRing, drawLineChart, LineSeries } from "../charts";
 import { computePace } from "../data";
 import { weightUnit, kgToDisplay, displayToKg } from "../loaders";
@@ -117,7 +117,7 @@ export class FitnessModule {
       ch.createSpan({ text: `${s.id} - ${s.name} (${exs.length} ex)`, cls: "pa-plan-title" });
       const listEl = card.createDiv({ cls: "pa-plan-list" });
       if (!exs.length) listEl.createDiv({ cls: "pa-muted", text: "No exercises" });
-      else exs.forEach((ex) => listEl.createDiv({ cls: "pa-plan-ex", text: `${ex.name} — ${ex.sets}${ex.weight ? ` · ${this.wShow(ex.weight)}${this.wUnit()}` : ""}` }));
+      else exs.forEach((ex) => listEl.createDiv({ cls: "pa-plan-ex", text: `${ex.name} — ${ex.sets}${ex.weight ? ` · ${fmtUpTo(this.wShow(ex.weight), 1)}${this.wUnit()}` : ""}` }));
     });
   }
 
@@ -140,8 +140,8 @@ export class FitnessModule {
     };
     stat("🏋️ SESSIONS", String(total));
     stat("🔥 STREAK", String(streak));
-    stat("⏱ AVG MIN", String(avg));
-    stat("📅 LAST", last !== "—" ? last.slice(5) : "—");
+    stat("⏱ AVG MIN", fmtNumber(avg));
+    stat("📅 LAST", last !== "—" ? dayTick(last) : "—");
   }
 
   // ---- Calendar ----
@@ -265,17 +265,17 @@ export class FitnessModule {
     if (dates.length) {
       const last = dates[dates.length - 1];
       const latest = log[last]; // kg
-      summary.createSpan({ cls: "pa-weight-current", text: `${kgToDisplay(latest, u)} ${UL}` });
+      summary.createSpan({ cls: "pa-weight-current", text: `${fmtUpTo(kgToDisplay(latest, u), 1)} ${UL}` });
       if (dates.length > 1) {
         const prev = log[dates[dates.length - 2]];
         const delta = kgToDisplay(latest - prev, u); // difference is linear → convert directly
         const cls = delta < 0 ? "pa-weight-down" : delta > 0 ? "pa-weight-up" : "pa-muted";
-        summary.createSpan({ cls: `pa-weight-delta ${cls}`, text: `${delta > 0 ? "+" : ""}${delta} ${UL}` });
+        summary.createSpan({ cls: `pa-weight-delta ${cls}`, text: `${delta > 0 ? "+" : ""}${fmtUpTo(delta, 1)} ${UL}` });
       }
-      summary.createSpan({ cls: "pa-muted", text: `· ${last}` });
+      summary.createSpan({ cls: "pa-muted", text: `· ${numericDate(new Date(last + "T00:00:00"))}` });
       if (goal > 0) {
         const toGo = kgToDisplay(latest - goal, u);
-        summary.createSpan({ cls: "pa-muted", text: toGo === 0 ? "· at goal 🎉" : `· ${Math.abs(toGo)} ${UL} to goal` });
+        summary.createSpan({ cls: "pa-muted", text: toGo === 0 ? "· at goal 🎉" : `· ${fmtUpTo(Math.abs(toGo), 1)} ${UL} to goal` });
       }
     } else {
       summary.createSpan({ cls: "pa-muted", text: "No weigh-ins yet. Log your first below." });
@@ -309,15 +309,15 @@ export class FitnessModule {
     // Trend chart (weight over time) with the goal line.
     const labels = dates.map(dayTick);
     const series: LineSeries[] = [{ name: "Weight", color: ACCENT, values: dates.map((d) => kgToDisplay(log[d], u)) }];
-    drawLineChart(card, labels, series, { height: 200, goal: goal > 0 ? kgToDisplay(goal, u) : undefined, format: (n) => `${n} ${UL}` });
+    drawLineChart(card, labels, series, { height: 200, goal: goal > 0 ? kgToDisplay(goal, u) : undefined, format: (n) => `${fmtUpTo(n, 1)} ${UL}` });
 
     // Recent weigh-ins (newest first) with a delete for corrections.
     if (dates.length) {
       const list = card.createDiv({ cls: "pa-weight-list" });
       for (const d of dates.slice(-8).reverse()) {
         const row = list.createDiv({ cls: "pa-weight-row" });
-        row.createSpan({ cls: "pa-weight-row-date", text: d });
-        row.createSpan({ cls: "pa-weight-row-kg", text: `${kgToDisplay(log[d], u)} ${UL}` });
+        row.createSpan({ cls: "pa-weight-row-date", text: numericDate(new Date(d + "T00:00:00")) });
+        row.createSpan({ cls: "pa-weight-row-kg", text: `${fmtUpTo(kgToDisplay(log[d], u), 1)} ${UL}` });
         const del = row.createEl("button", { cls: "pa-icon-btn", text: "🗑" });
         del.setAttr("aria-label", `Delete weigh-in for ${d}`);
         del.onclick = () => void (async () => { await this.ctx.store.removeWeight(d); this.ctx.refresh(); })();
@@ -345,7 +345,7 @@ export class FitnessModule {
       }),
     })).filter((s) => s.values.some((v) => v != null));
 
-    drawLineChart(card, labels, series, { height: 220, format: (n) => `${n} ${this.wUnit()}` });
+    drawLineChart(card, labels, series, { height: 220, format: (n) => `${fmtUpTo(n, 1)} ${this.wUnit()}` });
   }
 
   // ---- Sleep (from Google health) — sibling to weight progress. Replaced the old "Cardio
@@ -435,12 +435,12 @@ export class FitnessModule {
     };
     if (w.duration) chip("⏱", this.fmtMinutes(w.duration), "Duration");
     const km = w.exercises.reduce((a, we) => a + (we.distance ?? 0), 0);
-    if (km > 0) chip("📍", `${km.toFixed(2).replace(/\.?0+$/, "")} km`, "Distance");
-    if (w.calories) chip("🔥", `${w.calories} kcal`, "Calories");
-    if (w.avgHr) chip("❤️", `${w.avgHr} bpm`, "Average heart rate");
+    if (km > 0) chip("📍", `${fmtUpTo(km, 2)} km`, "Distance");
+    if (w.calories) chip("🔥", `${fmtNumber(w.calories)} kcal`, "Calories");
+    if (w.avgHr) chip("❤️", `${fmtNumber(w.avgHr)} bpm`, "Average heart rate");
     if (w.steps) chip("👣", fmtNumber(w.steps), "Steps");
     const pace = km > 0 ? computePace(km, w.duration) : null;
-    if (pace != null && /camin|walk|corr|run|esteira|treadmill|hik/i.test(w.split)) chip("🏁", `${pace} min/km`, "Pace");
+    if (pace != null && /camin|walk|corr|run|esteira|treadmill|hik/i.test(w.split)) chip("🏁", `${fmtUpTo(pace, 1)} min/km`, "Pace");
   }
 
   private renderLoggedWorkout(panel: HTMLElement, w: Workout): void {
@@ -486,7 +486,7 @@ export class FitnessModule {
         durIn.type = "number"; durIn.value = String(we.duration ?? 0);
         const paceTd = tr.createEl("td", { cls: "pa-fit-pace" });
         const pace = computePace(we.distance ?? 0, we.duration ?? 0);
-        paceTd.setText(pace != null ? `${pace} min/km` : "—");
+        paceTd.setText(pace != null ? `${fmtUpTo(pace, 1)} min/km` : "—");
       } else {
         const wIn = tr.createEl("td").createEl("input", { cls: "pa-fit-input pa-log-w" });
         wIn.type = "number"; wIn.value = String(this.wShow(we.weight));
@@ -638,7 +638,7 @@ export class FitnessModule {
       dInput.addClass("pa-target-dist");
       const paceTd = tr.createEl("td", { cls: "pa-fit-pace" });
       const pace = computePace(ex.targetDistance ?? 0, ex.targetDuration ?? 0);
-      paceTd.setText(pace != null ? `${pace} min/km` : "—");
+      paceTd.setText(pace != null ? `${fmtUpTo(pace, 1)} min/km` : "—");
     } else {
       const wInput = tr.createEl("td").createEl("input", { cls: "pa-fit-input" });
       wInput.type = "number"; wInput.value = String(this.wShow(ex.weight)); wInput.dataset.ex = ex.name; wInput.addClass("pa-weight-input");

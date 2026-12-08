@@ -1,5 +1,6 @@
 // Lightweight inline-SVG charts. No external dependencies, theme-aware.
 import { ACCENT } from "./palette";
+import { fmtNumber, fmtUpTo } from "./locale";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -151,7 +152,7 @@ export function drawBars(
   const zeroY = top + (chartH * hi) / span;
   const svg = svgEl("svg", { width: "100%", height, viewBox: `0 0 ${w} ${height}` });
   svg.setAttribute("preserveAspectRatio", "none");
-  const fmt = format ?? ((n: number) => String(n));
+  const fmt = format ?? ((n: number) => fmtUpTo(n, 2));
 
   // Only drawn when it isn't already implied by the bottom of the chart area.
   if (hasNegative) {
@@ -188,7 +189,7 @@ export function drawDonut(
   format?: (n: number) => string,
   centerFormat?: (n: number) => string
 ): void {
-  const fmt = format ?? ((n: number) => String(n));
+  const fmt = format ?? ((n: number) => fmtUpTo(n, 2));
   const centerFmt = centerFormat ?? fmt;
   const wrap = parent.createDiv({ cls: "pa-donut-wrap" });
   const total = segments.reduce((a, s) => a + s.value, 0);
@@ -284,7 +285,7 @@ export function drawLineChart(
     wrap.createDiv({ cls: "pa-muted", text: "Not enough data yet." });
     return;
   }
-  const fmt = opts.format ?? ((n: number) => String(n));
+  const fmt = opts.format ?? ((n: number) => fmtUpTo(n, 2));
   const tooltip = wrap.createDiv({ cls: "pa-chart-tooltip" });
   // The SVG renders at width:100% (variable px) but its viewBox width is the fixed `w`
   // below, so x must be converted to a percentage of the container; the SVG's height
@@ -297,7 +298,6 @@ export function drawLineChart(
   };
   const hideTip = () => tooltip.removeClass("visible");
   const w = 520;
-  const padL = 34;
   const padR = 10;
   const padT = 10;
   const padB = 26;
@@ -315,6 +315,10 @@ export function drawLineChart(
   min = Math.min(min, ticks[0]);
   max = Math.max(max, ticks[ticks.length - 1]);
   if (max <= min) max = min + 1;
+  // Room for the widest axis label in the region's format ("100.000" is wider than "100000"): ~5.5 px a character at
+  // font-size 9, never less than the original 34.
+  const tickText = ticks.map((t) => fmtNumber(Math.round(t)));
+  const padL = Math.max(34, 6 + Math.max(...tickText.map((t) => t.length)) * 5.5);
 
   const plotW = w - padL - padR;
   const plotH = height - padT - padB;
@@ -328,11 +332,11 @@ export function drawLineChart(
 
   // Y gridlines + labels, snapped to "nice" round numbers (e.g. 60000/45000/30000/15000/0
   // instead of raw values like 60474/45356/...) so the axis reads at a glance.
-  ticks.forEach((val) => {
+  ticks.forEach((val, ti) => {
     const y = yAt(val);
     svg.appendChild(svgEl("line", { x1: padL, y1: y, x2: w - padR, y2: y, stroke: "var(--background-modifier-border)", "stroke-width": 1 }));
     const lab = svgEl("text", { x: padL - 4, y, "text-anchor": "end", "dominant-baseline": "central", "font-size": 9, fill: "var(--text-muted)" });
-    lab.textContent = String(Math.round(val));
+    lab.textContent = tickText[ti];
     svg.appendChild(lab);
   });
 

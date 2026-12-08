@@ -2,7 +2,7 @@ import { PAContext } from "../context";
 import { Board, Habit, StudyCard, Task, Workout, MealLog, Transaction } from "../types";
 import { FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
 import { todayLocal, ymd, dayTick, monthTick } from "../util";
-import { wordsDate } from "../locale";
+import { fmtDecimal, fmtNumber, fmtUpTo, wordsDate } from "../locale";
 import { drawBars, drawDonut } from "../charts";
 import { habitDoneOn, habitStreak } from "../habitutil";
 import { ACCENT } from "../palette";
@@ -376,9 +376,9 @@ export class CockpitModule {
     const waterCard = this.barCard(root, "💧 Hydration (7d)");
     const waterTarget = cfg.waterTarget || 2.5;
     const waterData = days.map((d) => ({ label: dayTick(d), value: waterLog[d] || 0 }));
-    drawBars(waterCard, waterData, Math.max(waterTarget, ...waterData.map((d) => d.value)), "#3b82f6", 110, (n) => (n ? n.toFixed(1) : "0"));
+    drawBars(waterCard, waterData, Math.max(waterTarget, ...waterData.map((d) => d.value)), "#3b82f6", 110, (n) => (n ? fmtDecimal(n, 1) : "0"));
     const waterToday = waterLog[today] || 0;
-    waterCard.createDiv({ cls: "pa-muted", text: `${waterToday.toFixed(2).replace(/0$/, "")}/${waterTarget}L today` });
+    waterCard.createDiv({ cls: "pa-muted", text: `${fmtUpTo(waterToday, 2)}/${fmtUpTo(waterTarget, 2)}L today` });
     const waterRow = waterCard.createDiv({ cls: "pa-cockpit-quickrow" });
     for (const step of waterSteps(waterToday)) {
       const b = waterRow.createEl("button", { text: step.label, cls: "pa-mini-btn" });
@@ -401,7 +401,7 @@ export class CockpitModule {
       return { label: monthTick(k), value: Math.round(net) };
     });
     // Keep the minus sign in front of the currency symbol ("-R$6003", not "R$-6003").
-    const money = (n: number) => (n < 0 ? `-${cur}${Math.abs(n)}` : `${cur}${n}`);
+    const money = (n: number) => (n < 0 ? `-${cur}${fmtNumber(Math.abs(n))}` : `${cur}${fmtNumber(n)}`);
     drawBars(finCard, finData, Math.max(1, ...finData.map((d) => Math.abs(d.value))), "#3b82f6", 110, money);
     const balanceNow = finData[finData.length - 1]?.value ?? 0;
     finCard.createDiv({ cls: "pa-muted", text: `This month: ${money(balanceNow)}` });

@@ -2,7 +2,7 @@ import { PAContext } from "../context";
 import { Meal, MealItem, MealLog } from "../types";
 import { ConfirmModal, toast, appendSidebarBtn } from "../ui";
 import { todayLocal, ymd, dayTick } from "../util";
-import { wordsDate } from "../locale";
+import { fmtDecimal, fmtNumber, fmtUpTo, wordsDate } from "../locale";
 import { drawRing, drawLineChart } from "../charts";
 import { searchFoods, FoodResult } from "../foodapi";
 
@@ -86,7 +86,7 @@ export class NutritionModule {
       const cal = calByDay.get(ds) || 0;
       const pct = target ? Math.round((cal / target) * 100) : 0;
       const color = pct >= 80 && pct <= 110 ? "#16a34a" : pct > 110 ? "#ef4444" : "#d97706";
-      const label = i === 0 ? `Today · ${cal} cal` : `${dayN[dt.getDay()]} ${dt.getDate()} · ${cal} cal`;
+      const label = i === 0 ? `Today · ${fmtNumber(cal)} cal` : `${dayN[dt.getDay()]} ${dt.getDate()} · ${fmtNumber(cal)} cal`;
       drawRing(rings, pct, color, label, 58);
     }
   }
@@ -194,10 +194,10 @@ export class NutritionModule {
     const item = parent.createDiv({ cls: "pa-food-result pa-clickable" });
     const main = item.createDiv({ cls: "pa-food-result-main" });
     main.createSpan({ cls: "pa-food-result-name", text: f.brand ? `${f.name} · ${f.brand}` : f.name });
-    const macros = [`${f.kcal100} kcal/100g`];
-    if (f.protein100) macros.push(`P ${f.protein100}g`);
-    if (f.carbs100) macros.push(`C ${f.carbs100}g`);
-    if (f.fat100) macros.push(`F ${f.fat100}g`);
+    const macros = [`${fmtNumber(f.kcal100)} kcal/100g`];
+    if (f.protein100) macros.push(`P ${fmtUpTo(f.protein100, 1)}g`);
+    if (f.carbs100) macros.push(`C ${fmtUpTo(f.carbs100, 1)}g`);
+    if (f.fat100) macros.push(`F ${fmtUpTo(f.fat100, 1)}g`);
     item.createDiv({ cls: "pa-food-result-macros pa-muted", text: macros.join(" · ") });
     item.onclick = () => {
       this.addForm.name = f.name;
@@ -211,7 +211,7 @@ export class NutritionModule {
       cal.value = this.addForm.cal;
       qty.value = this.addForm.qty;
       parent.empty(); parent.hide();
-      toast(`Selected ${f.name} — ${this.addForm.cal} cal for ${q}g`);
+      toast(`Selected ${f.name} — ${fmtNumber(Number(this.addForm.cal) || 0)} cal for ${fmtUpTo(q, 1)}g`);
     };
   }
 
@@ -241,7 +241,7 @@ export class NutritionModule {
     meals.forEach((m) => {
       const card = grid.createDiv({ cls: "pa-plan-card pa-clickable" + (this.selectedMeal === m.id ? " on" : "") });
       card.onclick = () => { this.selectedMeal = this.selectedMeal === m.id ? null : m.id; this.ctx.refresh(); };
-      card.createDiv({ text: `${m.emoji || ""} ${m.name} (${m.totalCal} cal)`.trim(), cls: "pa-plan-title" });
+      card.createDiv({ text: `${m.emoji || ""} ${m.name} (${fmtNumber(m.totalCal)} cal)`.trim(), cls: "pa-plan-title" });
       const listEl = card.createDiv({ cls: "pa-plan-list" });
       if (!m.items.length) listEl.createDiv({ cls: "pa-muted", text: "No items" });
       else m.items.forEach((it) => listEl.createDiv({ cls: "pa-plan-ex", text: `${it.name} — ${it.qty} ${it.unit}` }));
@@ -269,7 +269,7 @@ export class NutritionModule {
         const calIn = tr.querySelector("input.pa-it-cal") as HTMLInputElement;
         if (chk?.checked) sum += parseInt(calIn.value) || 0;
       });
-      totalEl.setText(`Estimated total: ${sum} cal`);
+      totalEl.setText(`Estimated total: ${fmtNumber(sum)} cal`);
     };
 
     if (!meal.items.length) {
@@ -344,10 +344,10 @@ export class NutritionModule {
       if (color) v.style.color = color;
       c.createDiv({ text: label, cls: "pa-stat-label" });
     };
-    stat("🥗 CALORIES TODAY", String(consumed));
-    stat("🎯 DAILY GOAL", String(cfg.calorieTarget), "var(--text-accent)");
-    stat("➖ REMAINING", String(remaining), remaining >= 0 ? "#16a34a" : "#ef4444");
-    stat(`💧 WATER /${cfg.waterTarget}L`, `${waterToday.toFixed(1)}L`, "#3b82f6");
+    stat("🥗 CALORIES TODAY", fmtNumber(consumed));
+    stat("🎯 DAILY GOAL", fmtNumber(cfg.calorieTarget), "var(--text-accent)");
+    stat("➖ REMAINING", fmtNumber(remaining), remaining >= 0 ? "#16a34a" : "#ef4444");
+    stat(`💧 WATER /${fmtUpTo(cfg.waterTarget, 2)}L`, `${fmtDecimal(waterToday, 1)}L`, "#3b82f6");
   }
 
   // ---- Calendar ----
@@ -416,7 +416,7 @@ export class NutritionModule {
     const total = dayLogs.reduce((s, l) => s + l.totalCal, 0);
     const panel = root.createDiv({ cls: "pa-panel pa-active" });
     const top = panel.createDiv({ cls: "pa-active-top" });
-    top.createEl("h3", { text: `🍴 ${ds} — ${total} cal`, cls: "pa-panel-title" });
+    top.createEl("h3", { text: `🍴 ${ds} — ${fmtNumber(total)} cal`, cls: "pa-panel-title" });
     const headActions = top.createDiv({ cls: "pa-active-actions" });
     if (dayLogs.length) {
       const delDay = headActions.createEl("button", { text: "🗑", cls: "pa-icon-btn" });
@@ -439,12 +439,12 @@ export class NutritionModule {
       tr.createEl("strong", { text: meal ? `${meal.emoji || ""} ${meal.name}` : l.mealId || "Meal" });
       const del = tr.createEl("button", { text: "🗑", cls: "pa-icon-btn" });
       del.setAttr("aria-label", "Delete this meal log");
-      del.onclick = () => new ConfirmModal(this.ctx.app, `Delete this ${meal ? meal.name : "meal"} log (${l.totalCal} cal)?`, async () => {
+      del.onclick = () => new ConfirmModal(this.ctx.app, `Delete this ${meal ? meal.name : "meal"} log (${fmtNumber(l.totalCal)} cal)?`, async () => {
         await this.ctx.store.deleteMealLog(l);
         this.ctx.refresh();
       }).open();
-      l.items.forEach((it) => card.createDiv({ cls: "pa-muted", text: `${it.name} — ${it.qty}${it.unit} (${it.cal} cal)` }));
-      card.createDiv({ cls: "pa-macro-total", text: `Total: ${l.totalCal} cal` });
+      l.items.forEach((it) => card.createDiv({ cls: "pa-muted", text: `${it.name} — ${fmtUpTo(it.qty, 1)}${it.unit} (${fmtNumber(it.cal)} cal)` }));
+      card.createDiv({ cls: "pa-macro-total", text: `Total: ${fmtNumber(l.totalCal)} cal` });
     });
   }
 }

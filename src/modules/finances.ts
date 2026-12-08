@@ -2,7 +2,7 @@ import { PAContext } from "../context";
 import { RecurringItem, Transaction, SavingsBucket } from "../types";
 import { ConfirmModal, FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
 import { todayLocal, monthTick } from "../util";
-import { fmtMoney, wordsDate } from "../locale";
+import { fmtDecimal, fmtMoney, fmtNumber, wordsDate } from "../locale";
 import { drawRing, drawDonut, drawLineChart } from "../charts";
 import { ACCENT, ACCENT_ALT } from "../palette";
 
@@ -57,9 +57,9 @@ export class FinancesModule {
   private fmtShort(n: number): string {
     const cur = this.cur();
     const abs = Math.abs(n);
-    if (abs >= 1000000) return `${cur}${(n / 1000000).toFixed(1)}M`;
-    if (abs >= 1000) return `${cur}${(n / 1000).toFixed(1)}k`;
-    return `${cur}${Math.round(n)}`;
+    if (abs >= 1000000) return `${cur}${fmtDecimal(n / 1000000, 1)}M`;
+    if (abs >= 1000) return `${cur}${fmtDecimal(n / 1000, 1)}k`;
+    return `${cur}${fmtNumber(Math.round(n))}`;
   }
   private sumByType(txs: Transaction[], type: string): number {
     return txs.filter((t) => t.type === type).reduce((a, t) => a + t.amount, 0);

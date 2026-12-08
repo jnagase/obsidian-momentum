@@ -109,6 +109,16 @@ export function fmtNumber(n: number, opts?: Intl.NumberFormatOptions): string {
   return n.toLocaleString(formatLocale(), opts);
 }
 
+/** A number with exactly `digits` decimals, in the region's format: (2.5, 1) → "2,5" (pt-BR), "2.5" (en-US). */
+export function fmtDecimal(n: number, digits: number): string {
+  return fmtNumber(n, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+/** A number with at most `digits` decimals and no trailing zeros: (2.25, 1) → "2,3"; (2, 1) → "2". */
+export function fmtUpTo(n: number, digits: number): string {
+  return fmtNumber(n, { maximumFractionDigits: digits });
+}
+
 /** Money with the person's currency symbol and two decimals, in the region's format: "R$1.234,56". */
 export function fmtMoney(currency: string, n: number): string {
   return `${currency}${fmtNumber(Math.round(n * 100) / 100, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

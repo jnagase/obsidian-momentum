@@ -2,7 +2,7 @@ import { PAContext } from "../context";
 import { Board, Habit, StudyCard, Task, Workout, MealLog, Transaction } from "../types";
 import { FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
 import { todayLocal, ymd, dayTick, monthTick } from "../util";
-import { wordsDate } from "../locale";
+import { fmtDecimal, fmtNumber, wordsDate } from "../locale";
 import { drawBars, drawDonut } from "../charts";
 import { habitDoneOn, habitStreak } from "../habitutil";
 import { ACCENT } from "../palette";
@@ -35,7 +35,7 @@ export function hydrationBarColor(liters: number, goalLiters: number): string {
 
 /** The line under the Hydration chart: what was drunk today and the goal, each named. */
 export function hydrationTodayText(todayLiters: number, goalLiters: number): string {
-  return `Today: ${todayLiters.toFixed(2)} L of ${goalLiters.toFixed(2)} L goal`;
+  return `Today: ${fmtDecimal(todayLiters, 2)} L of ${fmtDecimal(goalLiters, 2)} L goal`;
 }
 /** Months back to show on the finance bar chart. */
 const BARS_MONTHS = 6;
@@ -385,7 +385,7 @@ export class CockpitModule {
     const waterCard = this.barCard(root, "💧 Hydration (7d)");
     const waterTarget = cfg.waterTarget || 2.5;
     const waterData = days.map((d) => ({ label: dayTick(d), value: waterLog[d] || 0 }));
-    drawBars(waterCard, waterData, Math.max(waterTarget, ...waterData.map((d) => d.value)), (d) => hydrationBarColor(d.value, waterTarget), 110, (n) => (n ? n.toFixed(2) : "0"));
+    drawBars(waterCard, waterData, Math.max(waterTarget, ...waterData.map((d) => d.value)), (d) => hydrationBarColor(d.value, waterTarget), 110, (n) => (n ? fmtDecimal(n, 2) : "0"));
     const waterToday = waterLog[today] || 0;
     waterCard.createDiv({ cls: "pa-muted", text: hydrationTodayText(waterToday, waterTarget) });
     const waterRow = waterCard.createDiv({ cls: "pa-cockpit-quickrow" });
@@ -409,7 +409,7 @@ export class CockpitModule {
       return { label: monthTick(k), value: Math.round(net) };
     });
     // Keep the minus sign in front of the currency symbol ("-R$6003", not "R$-6003").
-    const money = (n: number) => (n < 0 ? `-${cur}${Math.abs(n)}` : `${cur}${n}`);
+    const money = (n: number) => (n < 0 ? `-${cur}${fmtNumber(Math.abs(n))}` : `${cur}${fmtNumber(n)}`);
     drawBars(finCard, finData, Math.max(1, ...finData.map((d) => Math.abs(d.value))), "#3b82f6", 110, money);
     const balanceNow = finData[finData.length - 1]?.value ?? 0;
     finCard.createDiv({ cls: "pa-muted", text: `This month: ${money(balanceNow)}` });

@@ -9,6 +9,7 @@ vi.mock("obsidian", async (importOriginal) => {
 });
 const { waterSteps, hydrationTodayText, hydrationBarColor } = await import("../src/modules/cockpit");
 const { PADataStore } = await import("../src/data");
+const { setDeviceLocale } = await import("../src/locale");
 
 // =====================================================================================
 // Home: water has its own Hydration card, and a wrong tap on +250ml / +500ml can be taken back there.
@@ -36,8 +37,13 @@ describe("Hydration card water buttons", () => {
   });
 
   it("names what was drunk and the goal under the chart", () => {
+    setDeviceLocale("en-US");
     expect(hydrationTodayText(0.25, 2.5)).toBe("Today: 0.25 L of 2.50 L goal");
     expect(hydrationTodayText(0, 3)).toBe("Today: 0.00 L of 3.00 L goal");
+    // In the phone region's number format (src/locale.ts).
+    setDeviceLocale("pt-BR");
+    expect(hydrationTodayText(0.25, 2.5)).toBe("Today: 0,25 L of 2,50 L goal");
+    setDeviceLocale("en-US");
   });
 
   it("paints a day's bar blue below the goal and green at or above it", () => {

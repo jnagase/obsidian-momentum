@@ -2,6 +2,7 @@ import { App, ItemView, TFile, WorkspaceLeaf, debounce } from "obsidian";
 import { PAContext } from "./context";
 import { PADataStore, DATA_ROOT } from "./data";
 import { todayLocal, dayTick } from "./util";
+import { fmtDecimal, fmtNumber } from "./locale";
 import { drawRing, drawDonut, drawBars } from "./charts";
 import { StudyCard, Task, Exercise } from "./types";
 import { weightUnit, kgToDisplay } from "./loaders";
@@ -402,9 +403,9 @@ export class PASideView extends ItemView {
 
     this.summaryHeader(root, "💰 Finances", month);
     this.statChips(root, [
-      { label: "Income", value: `${cur}${income.toFixed(0)}`, color: "#16a34a" },
-      { label: "Expense", value: `${cur}${expense.toFixed(0)}`, color: "#ef4444" },
-      { label: "Balance", value: `${cur}${(income - expense).toFixed(0)}`, color: income - expense >= 0 ? "#16a34a" : "#ef4444" },
+      { label: "Income", value: `${cur}${fmtNumber(Math.round(income))}`, color: "#16a34a" },
+      { label: "Expense", value: `${cur}${fmtNumber(Math.round(expense))}`, color: "#ef4444" },
+      { label: "Balance", value: `${cur}${fmtNumber(Math.round(income - expense))}`, color: income - expense >= 0 ? "#16a34a" : "#ef4444" },
     ]);
 
     // Quick add: one-click from your recurring templates, plus a manual expense/income.
@@ -412,7 +413,7 @@ export class PASideView extends ItemView {
     const quick = this.section(root, "Quick add");
     const qwrap = quick.createDiv({ cls: "pa-ctx-quick" });
     for (const r of recurring) {
-      const b = qwrap.createEl("button", { cls: "pa-ctx-quickbtn", text: `${r.type === "income" ? "➕" : "➖"} ${r.category} ${cur}${r.amount.toFixed(0)}` });
+      const b = qwrap.createEl("button", { cls: "pa-ctx-quickbtn", text: `${r.type === "income" ? "➕" : "➖"} ${r.category} ${cur}${fmtNumber(Math.round(r.amount))}` });
       b.onclick = () => void (async () => {
         await this.ctx.store.addTransaction({ type: r.type, amount: r.amount, category: r.category, note: r.note });
         toast(`Added ${r.category}`);
@@ -430,7 +431,7 @@ export class PASideView extends ItemView {
     if (byCat.size) {
       const sec = this.section(root, "Expenses by category");
       const segments = [...byCat.entries()].sort((a, b) => b[1] - a[1]).map(([label, value], i) => ({ label, value, color: CHART_COLORS[i % CHART_COLORS.length] }));
-      drawDonut(sec, segments, 150, (n) => `${cur}${n.toFixed(0)}`);
+      drawDonut(sec, segments, 150, (n) => `${cur}${fmtNumber(Math.round(n))}`);
     }
 
     const recent = txs.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
@@ -439,7 +440,7 @@ export class PASideView extends ItemView {
     const list = sec.createEl("ul", { cls: "pa-ctx-items" });
     for (const t of recent) {
       const sign = t.type === "income" ? "+" : "-";
-      list.createEl("li", { text: `${t.date.slice(5)}  ${sign}${cur}${t.amount.toFixed(0)} · ${t.category}` });
+      list.createEl("li", { text: `${dayTick(t.date)}  ${sign}${cur}${fmtNumber(Math.round(t.amount))} · ${t.category}` });
     }
   }
 
@@ -484,14 +485,14 @@ export class PASideView extends ItemView {
 
     const info = this.section(root, "Totals");
     this.field(info, "Calories", `${Math.round(cal)} / ${calTarget}`);
-    this.field(info, "Protein", `${Math.round(protein)} / ${proTarget} g`);
-    this.field(info, "Carbs", `${Math.round(carbs)} / ${carbTarget} g`);
-    this.field(info, "Water", `${water.toFixed(1)} L`);
+    this.field(info, "Protein", `${fmtNumber(Math.round(protein))} / ${fmtNumber(proTarget)} g`);
+    this.field(info, "Carbs", `${fmtNumber(Math.round(carbs))} / ${fmtNumber(carbTarget)} g`);
+    this.field(info, "Water", `${fmtDecimal(water, 1)} L`);
 
     const sec = this.section(root, `Meals today (${logs.length})`);
     if (!logs.length) { sec.createDiv({ cls: "pa-muted", text: "Nothing logged today." }); return; }
     const list = sec.createEl("ul", { cls: "pa-ctx-items" });
-    for (const l of logs) list.createEl("li", { text: `${Math.round(l.totalCal)} kcal · ${Math.round(l.totalProtein)}g protein` });
+    for (const l of logs) list.createEl("li", { text: `${fmtNumber(Math.round(l.totalCal))} kcal · ${fmtNumber(Math.round(l.totalProtein))}g protein` });
   }
 
   private renderFitnessSummary(root: HTMLElement): void {
@@ -729,7 +730,7 @@ export class PASideView extends ItemView {
 
     const cur = this.ctx.config.currency || "$";
     const income = tx.type === "income";
-    this.header(root, income ? "💰" : "🧾", `${cur} ${tx.amount.toFixed(2)}`, income ? "Income" : "Expense", file);
+    this.header(root, income ? "💰" : "🧾", `${cur} ${fmtDecimal(tx.amount, 2)}`, income ? "Income" : "Expense", file);
 
     const info = this.section(root, "Details");
     this.field(info, "Category", tx.category);
@@ -743,17 +744,17 @@ export class PASideView extends ItemView {
     const log = this.ctx.store.loadMealLogs().find((m) => m.path === file.path);
     if (!log) { root.createDiv({ cls: "pa-muted", text: "This meal isn't loaded yet." }); return; }
 
-    this.header(root, "🥗", `${Math.round(log.totalCal)} kcal`, "Meal log", file);
+    this.header(root, "🥗", `${fmtNumber(Math.round(log.totalCal))} kcal`, "Meal log", file);
 
     const info = this.section(root, "Details");
     this.field(info, "Date", log.date);
-    this.field(info, "Protein", `${Math.round(log.totalProtein)} g`);
-    this.field(info, "Carbs", `${Math.round(log.totalCarbs)} g`);
+    this.field(info, "Protein", `${fmtNumber(Math.round(log.totalProtein))} g`);
+    this.field(info, "Carbs", `${fmtNumber(Math.round(log.totalCarbs))} g`);
 
     if (log.items.length) {
       const sec = this.section(root, `Items (${log.items.length})`);
       const list = sec.createEl("ul", { cls: "pa-ctx-items" });
-      for (const it of log.items) list.createEl("li", { text: `${it.name} — ${Math.round(it.cal)} kcal` });
+      for (const it of log.items) list.createEl("li", { text: `${it.name} — ${fmtNumber(Math.round(it.cal))} kcal` });
     }
   }
 
@@ -768,7 +769,7 @@ export class PASideView extends ItemView {
 
     const info = this.section(root, "Details");
     this.field(info, "Date", w.date);
-    this.field(info, "Duration", `${w.duration} min`);
+    this.field(info, "Duration", `${fmtNumber(w.duration)} min`);
 
     if (w.exercises.length) {
       const sec = this.section(root, `Exercises (${w.exercises.length})`);
@@ -829,12 +830,12 @@ export class PASideView extends ItemView {
     if (!meal) { root.createDiv({ cls: "pa-muted", text: "This meal plan isn't loaded yet." }); return; }
 
     this.header(root, meal.emoji || "🍽️", meal.name, "Meal plan", file);
-    this.field(this.section(root, "Details"), "Total", `${Math.round(meal.totalCal)} kcal`);
+    this.field(this.section(root, "Details"), "Total", `${fmtNumber(Math.round(meal.totalCal))} kcal`);
 
     if (meal.items.length) {
       const sec = this.section(root, `Items (${meal.items.length})`);
       const list = sec.createEl("ul", { cls: "pa-ctx-items" });
-      for (const it of meal.items) list.createEl("li", { text: `${it.name} — ${Math.round(it.cal)} kcal` });
+      for (const it of meal.items) list.createEl("li", { text: `${it.name} — ${fmtNumber(Math.round(it.cal))} kcal` });
     }
   }
 

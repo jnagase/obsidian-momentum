@@ -497,7 +497,9 @@ export class NutritionModule {
     const info = phaseInfo(cur.phase);
     panel.createDiv({ cls: "pa-muted", text: info ? `On target at ${info.rule}.` : "On target when the day stays at or under the goal. Pick a phase to judge days by it." });
 
-    const past = periods.filter((p) => p !== cur).reverse();
+    // By start day, not identity: with no goal saved yet goalPeriods() builds a fresh period on every call, so
+    // comparing objects listed today's goal again as "Before".
+    const past = periods.filter((p) => p.from !== cur.from).reverse();
     if (!past.length) return;
     const list = panel.createEl("ul", { cls: "pa-goal-history" });
     past.forEach((p) => {

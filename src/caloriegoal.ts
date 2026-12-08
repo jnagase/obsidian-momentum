@@ -146,12 +146,14 @@ export type GoalInput = Omit<GoalPeriod, "from">;
 
 /**
  * A new goal from `from` on: the period running then ends the day before. Days before `from` keep their goal.
+ * Periods that started on or after `from` are replaced: the new goal is the one from that day on, so a bulk
+ * back-dated to last week is today's goal even if a cut was started this morning.
  * The first goal a person sets keeps the old single target (without a phase) for the days before it, so no past
  * day changes result.
  */
 export function startGoal<T extends FlatTargets>(cfg: T, from: string, input: GoalInput, today: string): T {
-  const had = goalPeriods(cfg);
-  cfg.goalPeriods = normalizePeriods([...had, { from, ...cleanInput(input) }]);
+  const before = goalPeriods(cfg).filter((p) => p.from < from);
+  cfg.goalPeriods = normalizePeriods([...before, { from, ...cleanInput(input) }]);
   return syncFlatTargets(cfg, today);
 }
 

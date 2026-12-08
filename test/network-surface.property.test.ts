@@ -142,6 +142,7 @@ describe("Property 10: no undeclared host anywhere in src/", () => {
     "myaccount.google.com": "permissions page referenced in a message so the user can visit it",
     "world.openfoodfacts.org": "the nutrition search, documented in README 'Network use & privacy'",
     "api.openfoodfacts.org": "the nutrition search, documented in README 'Network use & privacy'",
+    "search.openfoodfacts.org": "the nutrition text search, documented in README 'Network use & privacy'",
     "github.com": "repository link",
     "accounts.google.com": "Google Health consent page (healthAuth.ts) — opened in the user's browser, never requested by the plugin",
   };

@@ -212,7 +212,8 @@ cases, and only when you actively use them:
 
 - **Nutrition food search** — queries the
   [Open Food Facts](https://world.openfoodfacts.org) public API
-  (`world.openfoodfacts.org`) over HTTPS, sending only the search term you typed.
+  (`search.openfoodfacts.org` for text search, `world.openfoodfacts.org` for a barcode)
+  over HTTPS, sending only the search term or barcode you typed.
   No API key or account required.
 - **Google Tasks sync (opt-in)** — when you connect and enable it, the plugin talks
   to Google's Tasks API and to a small OAuth broker (a Cloudflare Worker) that holds the

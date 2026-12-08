@@ -10,6 +10,13 @@ export function ymd(d: Date): string {
   );
 }
 
+/**
+ * Locale for dates shown in the UI. The UI is English-only, so its dates are too: the device's locale would put
+ * "dezembro" or "seg., 7 de dez." inside English text on a phone set to Portuguese. If the UI is ever translated,
+ * switch this together with the text.
+ */
+export const UI_LOCALE = "en-US";
+
 export function todayLocal(): string {
   return ymd(new Date());
 }

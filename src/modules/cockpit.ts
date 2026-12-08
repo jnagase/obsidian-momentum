@@ -2,7 +2,7 @@ import { PAContext } from "../context";
 import { Board, Habit, StudyCard, Task, Workout, MealLog, Transaction } from "../types";
 import { FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
 import { todayLocal, ymd, dayTick, monthTick } from "../util";
-import { fmtDecimal, fmtNumber, fmtUpTo, wordsDate } from "../locale";
+import { fmtDecimal, fmtNumber, wordsDate } from "../locale";
 import { drawBars, drawDonut } from "../charts";
 import { habitDoneOn, habitStreak } from "../habitutil";
 import { ACCENT } from "../palette";
@@ -21,12 +21,21 @@ const BARS_DAYS = 7;
 /**
  * The water buttons on the Hydration card. Adding is always there; once anything is logged today the matching
  * "take back" buttons appear, so a wrong tap can be undone right where it happened. A take-back larger than what
- * is logged today is shown disabled rather than hidden, so the row doesn't jump around.
+ * is logged today just brings the day to 0 (store.addWater never goes below 0), so −500ml clears 250ml in one tap.
  */
-export function waterSteps(todayLiters: number): Array<{ label: string; liters: number; disabled: boolean }> {
-  const steps = [0.25, 0.5].map((l) => ({ label: `+${l * 1000}ml`, liters: l, disabled: false }));
+export function waterSteps(todayLiters: number): Array<{ label: string; liters: number }> {
+  const steps = [0.25, 0.5].map((l) => ({ label: `+${l * 1000}ml`, liters: l }));
   if (todayLiters <= 0) return steps;
-  return [...steps, ...[0.25, 0.5].map((l) => ({ label: `−${l * 1000}ml`, liters: -l, disabled: todayLiters + 1e-9 < l }))];
+  return [...steps, ...[0.25, 0.5].map((l) => ({ label: `−${l * 1000}ml`, liters: -l }))];
+}
+/** A Hydration bar is blue while the day is below the goal and green once it reaches it. */
+export function hydrationBarColor(liters: number, goalLiters: number): string {
+  return liters + 1e-9 >= goalLiters ? "#16a34a" : "#3b82f6";
+}
+
+/** The line under the Hydration chart: what was drunk today and the goal, each named. */
+export function hydrationTodayText(todayLiters: number, goalLiters: number): string {
+  return `Today: ${fmtDecimal(todayLiters, 2)} L of ${fmtDecimal(goalLiters, 2)} L goal`;
 }
 /** Months back to show on the finance bar chart. */
 const BARS_MONTHS = 6;
@@ -372,17 +381,16 @@ export class CockpitModule {
     const calData = days.map((d) => ({ label: dayTick(d), value: Math.round(calByDay.get(d) || 0) }));
     drawBars(nutCard, calData, Math.max(cfg.calorieTarget || 2000, ...calData.map((d) => d.value)), "#f59e0b", 110);
 
-    // Hydration — liters per day against the goal, plus quick add / take back.
+    // Hydration — liters per day, blue below the goal and green once it's reached, plus quick add / take back.
     const waterCard = this.barCard(root, "💧 Hydration (7d)");
     const waterTarget = cfg.waterTarget || 2.5;
     const waterData = days.map((d) => ({ label: dayTick(d), value: waterLog[d] || 0 }));
-    drawBars(waterCard, waterData, Math.max(waterTarget, ...waterData.map((d) => d.value)), "#3b82f6", 110, (n) => (n ? fmtDecimal(n, 1) : "0"));
+    drawBars(waterCard, waterData, Math.max(waterTarget, ...waterData.map((d) => d.value)), (d) => hydrationBarColor(d.value, waterTarget), 110, (n) => (n ? fmtDecimal(n, 2) : "0"));
     const waterToday = waterLog[today] || 0;
-    waterCard.createDiv({ cls: "pa-muted", text: `${fmtUpTo(waterToday, 2)}/${fmtUpTo(waterTarget, 2)}L today` });
+    waterCard.createDiv({ cls: "pa-muted", text: hydrationTodayText(waterToday, waterTarget) });
     const waterRow = waterCard.createDiv({ cls: "pa-cockpit-quickrow" });
     for (const step of waterSteps(waterToday)) {
       const b = waterRow.createEl("button", { text: step.label, cls: "pa-mini-btn" });
-      b.disabled = step.disabled;
       b.onclick = () => void (async () => { await this.ctx.store.addWater(today, step.liters); this.ctx.refresh(); })();
     }
 

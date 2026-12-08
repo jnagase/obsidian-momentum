@@ -125,7 +125,8 @@ export function drawBars(
   parent: HTMLElement,
   data: Array<{ label: string; value: number }>,
   max: number,
-  color: string,
+  /** One color for every bar, or a color per bar (e.g. green once a day reaches its goal). */
+  color: string | ((d: { label: string; value: number }) => string),
   height = 120,
   format?: (n: number) => string
 ): void {
@@ -167,7 +168,7 @@ export function drawBars(
     const h = Math.round((Math.abs(d.value) / span) * chartH);
     const negative = d.value < 0;
     const barTop = negative ? zeroY : zeroY - h;
-    if (h > 0) svg.appendChild(svgEl("rect", { x, y: barTop, width: barW, height: h, rx: 4, fill: color }));
+    if (h > 0) svg.appendChild(svgEl("rect", { x, y: barTop, width: barW, height: h, rx: 4, fill: typeof color === "function" ? color(d) : color }));
     // Value label: just outside the bar (above a positive one, below a negative one),
     // clamped so it always stays inside the chart and clear of the category labels.
     const valY = negative ? Math.min(barTop + h + 9, height - 13) : Math.max(barTop - 4, 10);

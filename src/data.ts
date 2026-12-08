@@ -8,7 +8,7 @@ import { todayLocal } from "./util";
 import { monthHubTitle, monthKeyOf, monthName, financeTxTitle, mealLogTitle, workoutTitle, mergeBody } from "./readablenotes";
 import { mapTransaction, mapMealLog, mapWorkout, computePace, deriveWorkoutKind, totalCardioDistance,
   txToEntry, entryToTransaction, mealLogToEntry, entryToMealLog, workoutToEntry, entryToWorkout,
-  renderFinanceTable, renderNutritionTable, renderFitnessTable, sortEntriesByDateId, mergeEntriesById,
+  renderFinanceTable, renderNutritionTable, renderFitnessTable, sortEntriesByDateId, mergeEntriesById, mealItemTotals,
   taskDomainToEntry, taskEntryToDomain, renderBoardNoteBody, planBoardConsolidation,
   sortTaskEntries, upsertTaskEntry, patchTaskEntry, removeTaskEntry, boardNoteGoogleIds } from "./loaders";
 import { JournalEntry, CHECKIN_QUESTIONS, checkinTags } from "./journal";
@@ -2570,9 +2570,7 @@ export class PADataStore {
       date,
       meal: meal.id,
       meal_name: (meal.name || "").trim() || meal.id,
-      calories: items.reduce((s, it) => s + (Number(it.cal) || 0), 0),
-      protein: items.reduce((s, it) => s + (Number(it.protein) || 0), 0),
-      carbs: items.reduce((s, it) => s + (Number(it.carbs) || 0), 0),
+      ...mealItemTotals(items),
       items,
     };
     await this.addLedgerEntry(this.nutritionLedgerCfg(), entry);

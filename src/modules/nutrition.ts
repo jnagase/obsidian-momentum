@@ -20,7 +20,7 @@ export class NutritionModule {
   private selectedDate: string | null = null;
   private calMonth: number;
   private calYear: number;
-  private addForm = { name: "", qty: "100", cal: "", meal: "lunch", kcal100: 0, protein100: 0, carbs100: 0 };
+  private addForm = { name: "", qty: "100", cal: "", meal: "lunch", kcal100: 0, protein100: 0, carbs100: 0, fat100: 0 };
 
   constructor(ctx: PAContext) {
     const now = new Date();
@@ -158,6 +158,7 @@ export class NutritionModule {
       const item: MealItem = { name, qty: q, unit: "g", cal: parseInt(this.addForm.cal) || 0 };
       if (this.addForm.protein100 > 0) item.protein = Math.round((this.addForm.protein100 * q) / 100 * 10) / 10;
       if (this.addForm.carbs100 > 0) item.carbs = Math.round((this.addForm.carbs100 * q) / 100 * 10) / 10;
+      if (this.addForm.fat100 > 0) item.fat = Math.round((this.addForm.fat100 * q) / 100 * 10) / 10;
       return item;
     };
     const targetMeal = () => meals.find((m) => m.id === this.addForm.meal)!;
@@ -195,13 +196,14 @@ export class NutritionModule {
     const macros = [`${f.kcal100} kcal/100g`];
     if (f.protein100) macros.push(`P ${f.protein100}g`);
     if (f.carbs100) macros.push(`C ${f.carbs100}g`);
-    if (f.fat100) macros.push(`G ${f.fat100}g`);
+    if (f.fat100) macros.push(`F ${f.fat100}g`);
     item.createDiv({ cls: "pa-food-result-macros pa-muted", text: macros.join(" · ") });
     item.onclick = () => {
       this.addForm.name = f.name;
       this.addForm.kcal100 = f.kcal100;
       this.addForm.protein100 = f.protein100 || 0;
       this.addForm.carbs100 = f.carbs100 || 0;
+      this.addForm.fat100 = f.fat100 || 0;
       const q = parseFloat(this.addForm.qty) || 100;
       this.addForm.cal = String(Math.round((f.kcal100 * q) / 100));
       nameInput.value = f.name;
@@ -217,6 +219,7 @@ export class NutritionModule {
     this.addForm.kcal100 = 0;
     this.addForm.protein100 = 0;
     this.addForm.carbs100 = 0;
+    this.addForm.fat100 = 0;
   }
 
   private resetAddForm(): void {
@@ -320,7 +323,7 @@ export class NutritionModule {
         unit: base.unit,
         qty: parseFloat((tr.querySelector("input.pa-it-qty") as HTMLInputElement).value) || 0,
         cal: parseInt((tr.querySelector("input.pa-it-cal") as HTMLInputElement).value) || 0,
-        protein: base.protein, carbs: base.carbs,
+        protein: base.protein, carbs: base.carbs, fat: base.fat,
       });
     });
     return items;

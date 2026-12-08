@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { setRequestUrl, resetRequestUrl, type StubRequest } from "./stubs/obsidian";
-import { searchFoods, lookupBarcode } from "../src/foodapi";
+import { searchFoods, lookupBarcode, firstBrand } from "../src/foodapi";
 
 // =====================================================================================
 // Nutrition food search (Open Food Facts).
@@ -55,6 +55,21 @@ describe("searchFoods", () => {
     const calls = capture({ hits: [] });
     expect(await searchFoods("   ")).toEqual([]);
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe("firstBrand", () => {
+  it("turns the search's brand slugs into readable names and leaves real names alone", () => {
+    expect(firstBrand(["xx:doces-sao-lourenco"])).toBe("Doces Sao Lourenco");
+    expect(firstBrand(["xx:moca"])).toBe("Moca");
+    expect(firstBrand(["xx:campo-largo", "xx:other"])).toBe("Campo Largo");
+    expect(firstBrand(["xx:Cemil"])).toBe("Cemil");
+    expect(firstBrand(["xx:McDonald's"])).toBe("McDonald's");
+    expect(firstBrand("Itambé, Outra")).toBe("Itambé");
+    expect(firstBrand("coca-cola")).toBe("Coca Cola");
+    expect(firstBrand("nestlé brasil")).toBe("nestlé brasil");
+    expect(firstBrand([])).toBe("");
+    expect(firstBrand(undefined)).toBe("");
   });
 });
 

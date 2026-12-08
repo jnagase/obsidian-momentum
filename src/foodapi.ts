@@ -35,10 +35,16 @@ interface OFFProduct {
   nutriments?: Record<string, unknown>;
 }
 
-/** The first brand, without the search's language prefix ("xx:Chiquita" → "Chiquita"). */
-function firstBrand(brands: string | string[] | undefined): string {
+/**
+ * The first brand, readable. The search returns brands as taxonomy tags: "xx:Chiquita", or a slug when the
+ * brand was only ever entered as a tag ("xx:doces-sao-lourenco", "xx:moca"); the original spelling is not in
+ * the index. A slug (lowercase, words joined by "-") becomes words with capitals: "Doces Sao Lourenco".
+ */
+export function firstBrand(brands: string | string[] | undefined): string {
   const first = Array.isArray(brands) ? brands[0] : (brands || "").split(",")[0];
-  return (first || "").trim().replace(/^[a-z]{2}:/, "").trim();
+  const raw = (first || "").trim().replace(/^[a-z]{2}:/, "").trim();
+  if (!raw || raw !== raw.toLowerCase() || /\s/.test(raw)) return raw;
+  return raw.split(/-+/).filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
 
 function mapProduct(p: OFFProduct): FoodResult | null {

@@ -135,6 +135,7 @@ export interface MealItem {
   cal: number;
   protein?: number;
   carbs?: number;
+  fat?: number;
 }
 
 export interface Meal {
@@ -153,6 +154,8 @@ export interface MealLog {
   totalCal: number;
   totalProtein: number;
   totalCarbs: number;
+  /** Absent on logs written before fat was saved. */
+  totalFat?: number;
   items: MealItem[];
   path: string;
 }

@@ -665,21 +665,26 @@ export class FinancesModule {
     const balance = income - expense;
     const budget = this.ctx.config.monthlyBudget || 0;
 
-    const row = root.createDiv({ cls: "pa-stats-row" });
-    const stat = (label: string, value: string, color?: string) => {
-      const c = row.createDiv({ cls: "pa-stat" });
+    // Income and expenses side by side, and the balance (the result) below them at full width on a phone, with
+    // what is left of the budget inside it. On a wide screen the three share one row. See .pa-fin-stats.
+    const row = root.createDiv({ cls: "pa-stats-row pa-fin-stats" });
+    const stat = (label: string, value: string, color?: string, cls?: string): HTMLElement => {
+      const c = row.createDiv({ cls: cls ? `pa-stat ${cls}` : "pa-stat" });
       const v = c.createDiv({ text: value, cls: "pa-stat-value" });
       if (color) v.style.color = color;
       c.createDiv({ text: label, cls: "pa-stat-label" });
+      return c;
     };
     stat("💵 INCOME", this.fmt(income), "#16a34a");
     stat("💸 EXPENSES", this.fmt(expense), "#ef4444");
-    stat("⚖️ BALANCE", this.fmt(balance), balance >= 0 ? "#16a34a" : "#ef4444");
+    const bal = stat("⚖️ BALANCE", this.fmt(balance), balance >= 0 ? "#16a34a" : "#ef4444", "pa-fin-balance");
     if (budget > 0) {
       const left = budget - expense;
-      stat("🎯 BUDGET LEFT", this.fmt(left), left >= 0 ? "#16a34a" : "#ef4444");
+      const line = bal.createDiv({ cls: "pa-fin-budget", text: "🎯 Budget left: " });
+      line.createSpan({ text: this.fmt(left), cls: left >= 0 ? "pa-fin-budget-ok" : "pa-fin-budget-over" });
     } else {
-      stat("🎯 BUDGET", "—", "var(--text-accent)");
+      const set = bal.createEl("button", { cls: "pa-fin-budget pa-link-btn", text: "🎯 Set a monthly budget" });
+      set.onclick = () => this.openSettings();
     }
   }
 

@@ -91,7 +91,7 @@
 @media(max-width:600px){.pa-root{flex-direction:column}.pa-sidebar{width:100%;border-right:none;border-bottom:1px solid var(--background-modifier-border)}}
 
 /* ===== Habits: monthly bullet-journal-style trackers (dots + weekly bars + rolling line) ===== */
-.pa-habits-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.pa-habits-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:12px}
 .pa-habit-card{border:1px solid var(--background-modifier-border);border-radius:10px;padding:12px;background:var(--background-secondary)}
 .pa-habit-top{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px}
 .pa-habit-name{font-size:.85rem;font-weight:600}
@@ -121,10 +121,24 @@
 /* ===== Panels & stats ===== */
 .pa-panel{background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:10px;padding:12px;margin-bottom:14px}
 .pa-panel-title{margin:0 0 10px;font-size:.95rem}
-.pa-stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.pa-stats-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .pa-stat{background:var(--background-secondary);border:1px solid var(--background-modifier-border);border-radius:10px;padding:10px;text-align:center}
 .pa-stat-value{font-size:1.3rem;font-weight:700;color:var(--text-accent)}
 .pa-stat-label{font-size:.7rem;color:var(--text-muted);margin-top:2px}
+/* Stat values never wrap or push their card wider: they shrink with the card (container query units), so a
+   large amount (R$1.250.000,00) still fits on a narrow phone. */
+.pa-stat{min-width:0;container-type:inline-size}
+.pa-stat-value{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:min(1.3rem,13cqi)}
+.pa-stat-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:379px){.pa-stats-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Finances month: income | expenses | balance; on a phone, the balance goes below at full width. */
+.pa-fin-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pa-fin-balance .pa-stat-value{font-size:min(1.3rem,13cqi)}
+.pa-fin-budget{margin-top:6px;font-size:.75rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pa-fin-budget-ok{color:#16a34a;font-weight:600}
+.pa-fin-budget-over{color:#ef4444;font-weight:600}
+button.pa-fin-budget.pa-link-btn{background:none;border:none;box-shadow:none;padding:0;height:auto;cursor:pointer;color:var(--text-accent);max-width:100%}
+@media(max-width:600px){.pa-fin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pa-fin-balance{grid-column:1/-1;padding:14px}.pa-fin-balance .pa-stat-value{font-size:min(2rem,11cqi)}}
 
 /* ===== Calendar ===== */
 .pa-cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -668,14 +682,14 @@ button.pa-link-btn:focus-visible {
 
 /* Net worth panel: SAVED SO FAR stat + small donuts on top, trend chart full-width below */
 .pa-networth-top{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-bottom:10px}
-.pa-networth-stat{flex:1;min-width:160px}
+.pa-networth-stat{flex:1;min-width:160px;grid-template-columns:minmax(0,1fr)}
 .pa-networth-chart{width:100%}
 .pa-networth-yearly{display:flex;flex-direction:row;gap:8px;flex:0 0 auto}
 .pa-networth-mini{background:var(--background-primary);border:1px solid var(--background-modifier-border);border-radius:8px;padding:8px}
 .pa-networth-mini .pa-panel-title{margin:0 0 4px;font-size:.78rem;text-align:center}
 .pa-networth-mini .pa-donut-legend{font-size:.62rem;gap:4px}
 .pa-networth-mini .pa-legend-item{font-size:.62rem}
-@media(max-width:700px){.pa-networth-top{flex-direction:column}.pa-networth-yearly{flex-wrap:wrap}}
+@media(max-width:700px){.pa-networth-top{flex-direction:column;align-items:stretch}.pa-networth-stat{flex:none;min-width:0}.pa-networth-yearly{flex-wrap:wrap}}
 
 /* Line chart hover tooltip */
 .pa-linechart{position:relative}

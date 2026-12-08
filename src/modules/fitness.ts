@@ -1,7 +1,8 @@
 import { PAContext } from "../context";
 import { Exercise, ExerciseKind, Split, Workout, WorkoutExercise, DEFAULT_SPLITS } from "../types";
 import { ConfirmModal, FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
-import { todayLocal, ymd, UI_LOCALE, dayTick } from "../util";
+import { todayLocal, ymd, dayTick } from "../util";
+import { fmtNumber, wordsDate } from "../locale";
 import { drawRing, drawLineChart, LineSeries } from "../charts";
 import { computePace } from "../data";
 import { weightUnit, kgToDisplay, displayToKg } from "../loaders";
@@ -175,7 +176,7 @@ export class FitnessModule {
     card.createEl("h3", { text: "📅 Workout calendar", cls: "pa-panel-title" });
     const header = card.createDiv({ cls: "pa-cal-head" });
     const prev = header.createEl("button", { text: "←", cls: "pa-icon-btn" });
-    header.createSpan({ text: new Date(this.calYear, this.calMonth, 1).toLocaleString(UI_LOCALE, { month: "long", year: "numeric" }), cls: "pa-cal-title" });
+    header.createSpan({ text: wordsDate(new Date(this.calYear, this.calMonth, 1), { month: "long", year: "numeric" }), cls: "pa-cal-title" });
     const next = header.createEl("button", { text: "→", cls: "pa-icon-btn" });
     prev.onclick = () => { this.calMonth--; if (this.calMonth < 0) { this.calMonth = 11; this.calYear--; } this.ctx.refresh(); };
     next.onclick = () => { this.calMonth++; if (this.calMonth > 11) { this.calMonth = 0; this.calYear++; } this.ctx.refresh(); };
@@ -437,7 +438,7 @@ export class FitnessModule {
     if (km > 0) chip("📍", `${km.toFixed(2).replace(/\.?0+$/, "")} km`, "Distance");
     if (w.calories) chip("🔥", `${w.calories} kcal`, "Calories");
     if (w.avgHr) chip("❤️", `${w.avgHr} bpm`, "Average heart rate");
-    if (w.steps) chip("👣", w.steps.toLocaleString(), "Steps");
+    if (w.steps) chip("👣", fmtNumber(w.steps), "Steps");
     const pace = km > 0 ? computePace(km, w.duration) : null;
     if (pace != null && /camin|walk|corr|run|esteira|treadmill|hik/i.test(w.split)) chip("🏁", `${pace} min/km`, "Pace");
   }

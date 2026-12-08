@@ -1,7 +1,8 @@
 import { PAContext } from "../context";
 import { Board, Habit, StudyCard, Task, Workout, MealLog, Transaction } from "../types";
 import { FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
-import { todayLocal, ymd, UI_LOCALE, dayTick, monthTick } from "../util";
+import { todayLocal, ymd, dayTick, monthTick } from "../util";
+import { wordsDate } from "../locale";
 import { drawBars, drawDonut } from "../charts";
 import { habitDoneOn, habitStreak } from "../habitutil";
 import { ACCENT } from "../palette";
@@ -101,7 +102,7 @@ export class CockpitModule {
     left.createDiv({ text: "🎯 Cockpit life", cls: "pa-h1" });
     const hour = new Date().getHours();
     const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-    const dateStr = new Date(today + "T00:00:00").toLocaleDateString(UI_LOCALE, { weekday: "long", day: "numeric", month: "short" });
+    const dateStr = wordsDate(new Date(today + "T00:00:00"), { weekday: "long", day: "numeric", month: "short" });
     left.createDiv({ text: `${greetingLine(greeting, cfg.userName)} · ${dateStr} · ${open} open task${open === 1 ? "" : "s"}`, cls: "pa-muted" });
     appendSidebarBtn(left, this.ctx.openSidePanel);
   }

@@ -1,7 +1,8 @@
 import { PAContext } from "../context";
 import { RecurringItem, Transaction, SavingsBucket } from "../types";
 import { ConfirmModal, FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
-import { todayLocal, UI_LOCALE, monthTick } from "../util";
+import { todayLocal, monthTick } from "../util";
+import { fmtMoney, wordsDate } from "../locale";
 import { drawRing, drawDonut, drawLineChart } from "../charts";
 import { ACCENT, ACCENT_ALT } from "../palette";
 
@@ -49,10 +50,10 @@ export class FinancesModule {
 
   private cur(): string { return this.ctx.config.currency || "$"; }
   private fmt(n: number): string {
-    return `${this.cur()}${(Math.round(n * 100) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    return fmtMoney(this.cur(), n);
   }
   private monthPrefix(): string { return `${this.calYear}-${String(this.calMonth + 1).padStart(2, "0")}`; }
-  private monthLabel(): string { return new Date(this.calYear, this.calMonth, 1).toLocaleString(UI_LOCALE, { month: "long" }); }
+  private monthLabel(): string { return wordsDate(new Date(this.calYear, this.calMonth, 1), { month: "long" }); }
   private fmtShort(n: number): string {
     const cur = this.cur();
     const abs = Math.abs(n);

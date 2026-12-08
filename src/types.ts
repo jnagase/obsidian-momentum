@@ -1,3 +1,4 @@
+import type { GoalPeriod } from "./caloriegoal";
 // Domain model for the Personal Assistant plugin.
 // Mirrors the markdown schema used by the sibling web app so both read/write
 // the exact same `Personal Assistant/*.md` files.
@@ -212,6 +213,11 @@ export interface PAConfig {
   proteinTarget: number;
   carbsTarget: number;
   waterTarget: number;
+  /** The nutrition goal over time (src/caloriegoal.ts). Empty: only the single targets above, from before phases.
+   *  The three targets above always hold today's goal. */
+  goalPeriods: GoalPeriod[];
+  /** "Not now" on the Nutrition card that asks for the first goal. */
+  goalPromptDismissed: boolean;
   /** Goal body weight, stored in kg. 0 = no goal (no goal line on the weight chart). */
   weightTarget: number;
   /** Weight display/input unit. Default "metric". Stored data stays in kg regardless. */
@@ -276,6 +282,8 @@ export function defaultConfig(): PAConfig {
     proteinTarget: 120,
     carbsTarget: 200,
     waterTarget: 2.5,
+    goalPeriods: [],
+    goalPromptDismissed: false,
     weightTarget: 0,
     unitSystem: "metric",
     taskColumns: DEFAULT_TASK_COLUMNS.slice(),

@@ -5,6 +5,7 @@ import {
   PAConfig, defaultConfig, ExerciseKind,
 } from "./types";
 import { todayLocal } from "./util";
+import { parsePeriods, syncFlatTargets } from "./caloriegoal";
 import { monthHubTitle, monthKeyOf, monthName, financeTxTitle, mealLogTitle, workoutTitle, mergeBody } from "./readablenotes";
 import { mapTransaction, mapMealLog, mapWorkout, computePace, deriveWorkoutKind, totalCardioDistance,
   txToEntry, entryToTransaction, mealLogToEntry, entryToMealLog, workoutToEntry, entryToWorkout,
@@ -348,6 +349,8 @@ export class PADataStore {
     if (m.protein_target) cfg.proteinTarget = num(m.protein_target);
     if (m.carbs_target) cfg.carbsTarget = num(m.carbs_target);
     if (m.water_target) cfg.waterTarget = num(m.water_target);
+    cfg.goalPeriods = parsePeriods(coerce<unknown>(m.goal_periods, []));
+    if (m.goal_prompt_dismissed === true || m.goal_prompt_dismissed === "true") cfg.goalPromptDismissed = true;
     if (m.weight_target != null) cfg.weightTarget = num(m.weight_target);
     if (m.unit_system) cfg.unitSystem = str(m.unit_system) === "imperial" ? "imperial" : "metric";
     if (m.task_columns) cfg.taskColumns = coerce(m.task_columns, cfg.taskColumns);
@@ -365,7 +368,7 @@ export class PADataStore {
     if (m.income_categories) cfg.incomeCategories = coerce(m.income_categories, cfg.incomeCategories);
     if (m.custom_pages) cfg.customPages = coerce(m.custom_pages, cfg.customPages);
     if (m.board_order) cfg.boardOrder = coerce(m.board_order, cfg.boardOrder);
-    return cfg;
+    return syncFlatTargets(cfg, todayLocal());
   }
 
   /** List markdown notes under a vault-relative folder (used by custom pages). */
@@ -384,6 +387,9 @@ export class PADataStore {
       protein_target: cfg.proteinTarget,
       carbs_target: cfg.carbsTarget,
       water_target: cfg.waterTarget,
+      // Written only once used, so vaults that never set a goal keep the same settings note.
+      goal_periods: cfg.goalPeriods?.length ? cfg.goalPeriods : undefined,
+      goal_prompt_dismissed: cfg.goalPromptDismissed ? true : undefined,
       weight_target: cfg.weightTarget,
       unit_system: cfg.unitSystem,
       task_columns: cfg.taskColumns,

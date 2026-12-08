@@ -1,8 +1,12 @@
 import { PAContext } from "../context";
-import { Meal, MealItem, MealLog } from "../types";
-import { ConfirmModal, toast, appendSidebarBtn } from "../ui";
+import { Meal, MealItem, MealLog, PAConfig } from "../types";
+import { ConfirmModal, FormModal, toast, appendSidebarBtn } from "../ui";
 import { todayLocal, ymd, dayTick } from "../util";
-import { fmtDecimal, fmtNumber, fmtUpTo, wordsDate } from "../locale";
+import { fmtDecimal, fmtNumber, fmtUpTo, numericDate, wordsDate } from "../locale";
+import {
+  GoalInput, GoalPhase, PHASES, SINCE_ALWAYS, STATUS_COLOR, averageBurn, correctGoal, dayStatus, goalOn, goalPeriods,
+  hasChosenGoal, isPhase, phaseInfo, startGoal, statusLegend,
+} from "../caloriegoal";
 import { drawRing, drawLineChart } from "../charts";
 import { searchFoods, FoodResult } from "../foodapi";
 
@@ -50,11 +54,13 @@ export class NutritionModule {
     logs.forEach((l) => calByDay.set(l.date, (calByDay.get(l.date) || 0) + l.totalCal));
 
     this.renderHeader(root, calByDay, today);
+    if (!hasChosenGoal(this.ctx.config) && !this.ctx.config.goalPromptDismissed) this.renderGoalSetup(root, today);
     this.renderStats(root, calByDay, water, today);
 
     const cols = root.createDiv({ cls: "pa-two-col" });
     this.renderCalendar(cols, calByDay);
     this.renderTrend(cols, calByDay, today);
+    this.renderGoal(root, today);
 
     // While a meal editor is open, the "add a food" bar targets that meal by default,
     // so "add to plan" goes to the meal you're editing (not whatever was last selected).
@@ -75,7 +81,6 @@ export class NutritionModule {
     left.createDiv({ text: "Daily food tracking", cls: "pa-muted" });
     appendSidebarBtn(left, this.ctx.openSidePanel);
 
-    const target = this.ctx.config.calorieTarget || 2000;
     const rings = head.createDiv({ cls: "pa-ht-rings" });
     const dayN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const base = new Date(today + "T00:00:00");
@@ -84,8 +89,10 @@ export class NutritionModule {
       dt.setDate(dt.getDate() - i);
       const ds = ymd(dt);
       const cal = calByDay.get(ds) || 0;
-      const pct = target ? Math.round((cal / target) * 100) : 0;
-      const color = pct >= 80 && pct <= 110 ? "#16a34a" : pct > 110 ? "#ef4444" : "#d97706";
+      const goal = goalOn(this.ctx.config, ds);
+      const pct = goal.kcal ? Math.round((cal / goal.kcal) * 100) : 0;
+      const status = dayStatus(goal, cal);
+      const color = status === "none" ? STATUS_COLOR.under : STATUS_COLOR[status];
       const label = i === 0 ? `Today · ${fmtNumber(cal)} cal` : `${dayN[dt.getDay()]} ${dt.getDate()} · ${fmtNumber(cal)} cal`;
       drawRing(rings, pct, color, label, 58);
     }
@@ -345,14 +352,19 @@ export class NutritionModule {
       c.createDiv({ text: label, cls: "pa-stat-label" });
     };
     stat("🥗 CALORIES TODAY", fmtNumber(consumed));
-    stat("🎯 DAILY GOAL", fmtNumber(cfg.calorieTarget), "var(--text-accent)");
+    const phase = phaseInfo(goalOn(cfg, today).phase);
+    stat(phase ? `🎯 GOAL · ${phase.label.toUpperCase()}` : "🎯 DAILY GOAL", fmtNumber(cfg.calorieTarget), "var(--text-accent)");
+    const goalStat = row.lastElementChild as HTMLElement;
+    goalStat.addClass("pa-clickable");
+    goalStat.setAttr("aria-label", "Change the calorie goal");
+    goalStat.onclick = () => this.openGoalModal(today);
     stat("➖ REMAINING", fmtNumber(remaining), remaining >= 0 ? "#16a34a" : "#ef4444");
     stat(`💧 WATER /${fmtUpTo(cfg.waterTarget, 2)}L`, `${fmtDecimal(waterToday, 1)}L`, "#3b82f6");
   }
 
   // ---- Calendar ----
   private renderCalendar(root: HTMLElement, calByDay: Map<string, number>): void {
-    const target = this.ctx.config.calorieTarget || 2000;
+    const cfg = this.ctx.config;
     const card = root.createDiv({ cls: "pa-panel" });
     card.createEl("h3", { text: "📅 Meal calendar", cls: "pa-panel-title" });
     const header = card.createDiv({ cls: "pa-cal-head" });
@@ -375,8 +387,9 @@ export class NutritionModule {
       cell.createDiv({ text: String(day), cls: "pa-cal-day" });
       const cal = calByDay.get(ds);
       if (cal != null) {
-        const pct = target ? (cal / target) * 100 : 0;
-        const color = pct >= 80 && pct <= 110 ? "#16a34a" : pct > 110 ? "#ef4444" : "#f59e0b";
+        // Each day against the goal it had (a day of a past bulk is not judged by today's cut).
+        const status = dayStatus(goalOn(cfg, ds), cal);
+        const color = status === "none" ? STATUS_COLOR.under : STATUS_COLOR[status];
         cell.setCssStyles({ backgroundColor: color, color: "#fff" });
         cell.createDiv({ text: String(cal), cls: "pa-cal-tag" });
       }
@@ -386,7 +399,7 @@ export class NutritionModule {
       if (ds === this.selectedDate) cell.addClass("selected");
     }
     const legend = card.createDiv({ cls: "pa-cal-legend" });
-    [["#f59e0b", "<80%"], ["#16a34a", "80-110%"], ["#ef4444", ">110%"]].forEach(([c, l]) => {
+    statusLegend(goalOn(cfg, today)).forEach(([c, l]) => {
       const item = legend.createDiv({ cls: "pa-legend-item" });
       const dot = item.createSpan({ cls: "pa-legend-dot" }); dot.style.background = c;
       item.createSpan({ text: l });
@@ -399,14 +412,130 @@ export class NutritionModule {
     card.createEl("h3", { text: "📈 Calories last 7 days", cls: "pa-panel-title" });
     const labels: string[] = [];
     const values: number[] = [];
+    const goals: number[] = [];
     const base = new Date(today + "T00:00:00");
     for (let i = 6; i >= 0; i--) {
       const d = new Date(base); d.setDate(d.getDate() - i);
       const ds = ymd(d);
       labels.push(dayTick(ds));
       values.push(calByDay.get(ds) || 0);
+      goals.push(goalOn(this.ctx.config, ds).kcal);
     }
-    drawLineChart(card, labels, [{ name: "Calories", color: "#f59e0b", values }], { goal: this.ctx.config.calorieTarget, height: 220 });
+    // The goal line steps where a new goal started.
+    drawLineChart(card, labels, [{ name: "Calories", color: "#f59e0b", values }], { goal: goals, height: 220 });
+  }
+
+  // ---- First goal: asked the first time Nutrition opens, until set or "Not now" ----
+  private renderGoalSetup(root: HTMLElement, today: string): void {
+    const cfg = this.ctx.config;
+    const panel = root.createDiv({ cls: "pa-panel pa-goal-setup" });
+    panel.createEl("h3", { text: "🎯 Set your calorie goal", cls: "pa-panel-title" });
+    panel.createEl("p", {
+      cls: "pa-muted",
+      text: "Pick the phase you are in and your daily goal. Each day is judged by the goal it had, so a new goal later never rewrites the past.",
+    });
+    const row = panel.createDiv({ cls: "pa-goal-row" });
+    const phaseSel = row.createEl("select", { cls: "pa-select" });
+    phaseSel.setAttr("aria-label", "Phase");
+    PHASES.forEach((p) => phaseSel.createEl("option", { value: p.id, text: `${p.emoji} ${p.label}` }));
+    phaseSel.value = "maintain";
+    const num = (label: string, value: number, unit: string): HTMLInputElement => {
+      const wrap = row.createEl("label", { cls: "pa-goal-field" });
+      wrap.createSpan({ text: label, cls: "pa-muted" });
+      const input = wrap.createEl("input", { cls: "pa-fit-input" });
+      input.type = "number";
+      input.min = "0";
+      input.value = value ? String(value) : "";
+      wrap.createSpan({ text: unit, cls: "pa-muted" });
+      return input;
+    };
+    const kcal = num("Calories", cfg.calorieTarget, "kcal");
+    const protein = num("Protein", cfg.proteinTarget, "g");
+    const carbs = num("Carbs", cfg.carbsTarget, "g");
+    const rule = panel.createDiv({ cls: "pa-muted pa-goal-rule" });
+    const showRule = () => rule.setText(`A day counts as on target at ${phaseInfo(phaseSel.value as GoalPhase)?.rule}.`);
+    phaseSel.onchange = showRule;
+    showRule();
+    const burn = averageBurn(this.ctx.store.loadHealthDays(), today);
+    if (burn) panel.createDiv({ cls: "pa-muted", text: `For reference: you burned about ${fmtNumber(burn)} kcal a day over the last 14 days (Health).` });
+
+    const actions = panel.createDiv({ cls: "pa-active-actions" });
+    const save = actions.createEl("button", { text: "Save goal", cls: "pa-btn" });
+    save.onclick = async () => {
+      const input: GoalInput = { phase: phaseSel.value as GoalPhase, kcal: parseFloat(kcal.value) || 0, protein: parseFloat(protein.value) || 0, carbs: parseFloat(carbs.value) || 0 };
+      if (!(input.kcal > 0)) { toast("Enter your daily calories."); return; }
+      await this.saveGoal((c) => startGoal(c, today, input, today));
+      toast("🎯 Goal saved");
+    };
+    const later = actions.createEl("button", { text: "Not now", cls: "pa-mini-btn" });
+    later.onclick = async () => {
+      await this.saveGoal((c) => { c.goalPromptDismissed = true; return c; });
+      toast("You can set it any time in “🎯 Calorie goal”.");
+    };
+  }
+
+  // ---- The goal now and its history ----
+  private renderGoal(root: HTMLElement, today: string): void {
+    const cfg = this.ctx.config;
+    const panel = root.createDiv({ cls: "pa-panel pa-goal" });
+    const head = panel.createDiv({ cls: "pa-section-head" });
+    head.createEl("h3", { text: "🎯 Calorie goal", cls: "pa-panel-title" });
+    const change = head.createEl("button", { text: hasChosenGoal(cfg) ? "Change goal" : "Set goal", cls: "pa-mini-btn" });
+    change.onclick = () => this.openGoalModal(today);
+
+    const periods = goalPeriods(cfg);
+    const cur = goalOn(cfg, today);
+    const line = (p: (typeof periods)[number]): string => {
+      const info = phaseInfo(p.phase);
+      const parts = [`${fmtNumber(p.kcal)} kcal`];
+      if (p.protein) parts.push(`P ${fmtNumber(p.protein)} g`);
+      if (p.carbs) parts.push(`C ${fmtNumber(p.carbs)} g`);
+      return `${info ? `${info.emoji} ${info.label}` : "No phase"} · ${parts.join(" · ")}`;
+    };
+    const since = (p: (typeof periods)[number]) => (p.from === SINCE_ALWAYS ? "" : ` since ${numericDate(p.from + "T00:00:00")}`);
+    panel.createDiv({ cls: "pa-goal-now", text: `${line(cur)}${since(cur)}` });
+    const info = phaseInfo(cur.phase);
+    panel.createDiv({ cls: "pa-muted", text: info ? `On target at ${info.rule}.` : "On target when the day stays at or under the goal. Pick a phase to judge days by it." });
+
+    const past = periods.filter((p) => p !== cur).reverse();
+    if (!past.length) return;
+    const list = panel.createEl("ul", { cls: "pa-goal-history" });
+    past.forEach((p) => {
+      const when = p.from === SINCE_ALWAYS ? "Before" : `From ${numericDate(p.from + "T00:00:00")}`;
+      list.createEl("li", { text: `${when}: ${line(p)}` });
+    });
+  }
+
+  /** New goal from a date (default) or a fix of the goal running today. */
+  private openGoalModal(today: string): void {
+    const cfg = this.ctx.config;
+    const cur = goalOn(cfg, today);
+    const chosen = hasChosenGoal(cfg);
+    const fields = [
+      ...(chosen ? [{
+        key: "mode", label: "What changed", type: "dropdown" as const, value: "new",
+        options: [{ value: "new", label: "New goal (a new phase or new numbers)" }, { value: "fix", label: "Fix the current goal (a typo)" }],
+      }] : []),
+      { key: "from", label: "Starts on", type: "date" as const, value: today, visibleWhen: (v: Record<string, string>) => v.mode !== "fix" },
+      { key: "phase", label: "Phase", type: "dropdown" as const, value: cur.phase ?? "maintain", options: PHASES.map((p) => ({ value: p.id, label: `${p.emoji} ${p.label} (${p.rule})` })) },
+      { key: "kcal", label: "Calories (kcal)", type: "number" as const, value: cur.kcal || "" },
+      { key: "protein", label: "Protein (g)", type: "number" as const, value: cur.protein || "" },
+      { key: "carbs", label: "Carbs (g)", type: "number" as const, value: cur.carbs || "" },
+    ];
+    new FormModal(this.ctx.app, "🎯 Calorie goal", fields, async (v) => {
+      const input: GoalInput = { phase: isPhase(v.phase) ? v.phase : undefined, kcal: parseFloat(v.kcal) || 0, protein: parseFloat(v.protein) || 0, carbs: parseFloat(v.carbs) || 0 };
+      if (!(input.kcal > 0)) { toast("Enter your daily calories."); return; }
+      const from = /^\d{4}-\d{2}-\d{2}$/.test(v.from) ? v.from : today;
+      await this.saveGoal((c) => (v.mode === "fix" ? correctGoal(c, input, today) : startGoal(c, from, input, today)));
+      toast(v.mode === "fix" ? "🎯 Goal fixed" : `🎯 New goal from ${numericDate(from + "T00:00:00")}`);
+    }).open();
+  }
+
+  private async saveGoal(change: (cfg: PAConfig) => PAConfig): Promise<void> {
+    const cfg = await this.ctx.store.loadConfig();
+    await this.ctx.store.saveConfig(change(cfg));
+    await this.ctx.reloadConfig();
+    this.ctx.refresh();
   }
 
   // ---- Selected day detail (log) ----

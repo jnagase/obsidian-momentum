@@ -376,7 +376,7 @@ export class CockpitModule {
     const waterCard = this.barCard(root, "💧 Hydration (7d)");
     const waterTarget = cfg.waterTarget || 2.5;
     const waterData = days.map((d) => ({ label: dayLabel(d), value: waterLog[d] || 0 }));
-    drawBars(waterCard, waterData, Math.max(waterTarget, ...waterData.map((d) => d.value)), "#3b82f6", 110, (n) => n.toFixed(1));
+    drawBars(waterCard, waterData, Math.max(waterTarget, ...waterData.map((d) => d.value)), "#3b82f6", 110, (n) => (n ? n.toFixed(1) : "0"));
     const waterToday = waterLog[today] || 0;
     waterCard.createDiv({ cls: "pa-muted", text: `${waterToday.toFixed(2).replace(/0$/, "")}/${waterTarget}L today` });
     const waterRow = waterCard.createDiv({ cls: "pa-cockpit-quickrow" });

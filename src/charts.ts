@@ -126,7 +126,8 @@ export function drawBars(
   max: number,
   color: string,
   height = 120,
-  format?: (n: number) => string
+  format?: (n: number) => string,
+  goal?: number
 ): void {
   const wrap = parent.createDiv({ cls: "pa-bars" });
   const w = Math.max(data.length * 44, 120);
@@ -159,6 +160,13 @@ export function drawBars(
       x1: 0, y1: zeroY, x2: w, y2: zeroY,
       stroke: "var(--background-modifier-border)", "stroke-width": 1,
     }));
+  }
+
+  // Optional goal: a dashed line across the chart (same style as drawLineChart's goal), so the days that
+  // reached it stand out. Drawn before the bars' labels so a value label sits on top of it.
+  if (goal && goal > 0) {
+    const gy = zeroY - (goal / span) * chartH;
+    svg.appendChild(svgEl("line", { x1: 0, y1: gy, x2: w, y2: gy, stroke: "#dc2626", "stroke-width": 1, "stroke-dasharray": "5 4" }));
   }
 
   data.forEach((d, i) => {

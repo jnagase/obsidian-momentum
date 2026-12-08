@@ -16,6 +16,17 @@ export function greetingLine(greeting: string, name: string | undefined): string
 
 /** Days back to show on the small "evolution" bar charts. */
 const BARS_DAYS = 7;
+
+/**
+ * The water buttons on the Hydration card. Adding is always there; once anything is logged today the matching
+ * "take back" buttons appear, so a wrong tap can be undone right where it happened. A take-back larger than what
+ * is logged today is shown disabled rather than hidden, so the row doesn't jump around.
+ */
+export function waterSteps(todayLiters: number): Array<{ label: string; liters: number; disabled: boolean }> {
+  const steps = [0.25, 0.5].map((l) => ({ label: `+${l * 1000}ml`, liters: l, disabled: false }));
+  if (todayLiters <= 0) return steps;
+  return [...steps, ...[0.25, 0.5].map((l) => ({ label: `−${l * 1000}ml`, liters: -l, disabled: todayLiters + 1e-9 < l }))];
+}
 /** Months back to show on the finance bar chart. */
 const BARS_MONTHS = 6;
 /** How many open tasks the "Open tasks" card shows before "load more" — same pattern
@@ -354,20 +365,26 @@ export class CockpitModule {
     const fitData = days.map((d) => ({ label: dayLabel(d), value: minsByDay.get(d) || 0 }));
     drawBars(fitCard, fitData, Math.max(1, ...fitData.map((d) => d.value)), "#16a34a", 110);
 
-    // Nutrition — calories per day + water quick actions.
+    // Nutrition — calories per day.
     const nutCard = this.barCard(root, "🥗 Calories (7d)");
     const calByDay = new Map<string, number>();
     mealLogs.forEach((m) => calByDay.set(m.date, (calByDay.get(m.date) || 0) + m.totalCal));
     const calData = days.map((d) => ({ label: dayLabel(d), value: Math.round(calByDay.get(d) || 0) }));
     drawBars(nutCard, calData, Math.max(cfg.calorieTarget || 2000, ...calData.map((d) => d.value)), "#f59e0b", 110);
-    const waterToday = waterLog[today] || 0;
+
+    // Hydration — liters per day against the goal, plus quick add / take back.
+    const waterCard = this.barCard(root, "💧 Hydration (7d)");
     const waterTarget = cfg.waterTarget || 2.5;
-    nutCard.createDiv({ cls: "pa-muted", text: `💧 ${waterToday.toFixed(1)}/${waterTarget}L today` });
-    const waterRow = nutCard.createDiv({ cls: "pa-cockpit-quickrow" });
-    [0.25, 0.5].forEach((amt) => {
-      const b = waterRow.createEl("button", { text: `+${amt * 1000}ml`, cls: "pa-mini-btn" });
-      b.onclick = () => void (async () => { await this.ctx.store.addWater(today, amt); this.ctx.refresh(); })();
-    });
+    const waterData = days.map((d) => ({ label: dayLabel(d), value: waterLog[d] || 0 }));
+    drawBars(waterCard, waterData, Math.max(waterTarget, ...waterData.map((d) => d.value)), "#3b82f6", 110, (n) => n.toFixed(1));
+    const waterToday = waterLog[today] || 0;
+    waterCard.createDiv({ cls: "pa-muted", text: `${waterToday.toFixed(2).replace(/0$/, "")}/${waterTarget}L today` });
+    const waterRow = waterCard.createDiv({ cls: "pa-cockpit-quickrow" });
+    for (const step of waterSteps(waterToday)) {
+      const b = waterRow.createEl("button", { text: step.label, cls: "pa-mini-btn" });
+      b.disabled = step.disabled;
+      b.onclick = () => void (async () => { await this.ctx.store.addWater(today, step.liters); this.ctx.refresh(); })();
+    }
 
     // Finance — net per month + income/expense quick actions.
     const finCard = this.barCard(root, `💰 Balance (${BARS_MONTHS}mo)`);

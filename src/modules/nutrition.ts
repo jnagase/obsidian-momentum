@@ -513,11 +513,12 @@ export class NutritionModule {
     const chosen = hasChosenGoal(cfg);
     const fields = [
       ...(chosen ? [{
-        key: "mode", label: "What changed", type: "dropdown" as const, value: "new",
-        options: [{ value: "new", label: "New goal (a new phase or new numbers)" }, { value: "fix", label: "Fix the current goal (a typo)" }],
+        key: "mode", label: "Change", type: "dropdown" as const, value: "new",
+        // Short options: a long one squeezes the label to nothing in the phone's modal.
+        options: [{ value: "new", label: "New goal" }, { value: "fix", label: "Fix a typo" }],
       }] : []),
       { key: "from", label: "Starts on", type: "date" as const, value: today, visibleWhen: (v: Record<string, string>) => v.mode !== "fix" },
-      { key: "phase", label: "Phase", type: "dropdown" as const, value: cur.phase ?? "maintain", options: PHASES.map((p) => ({ value: p.id, label: `${p.emoji} ${p.label} (${p.rule})` })) },
+      { key: "phase", label: "Phase", type: "dropdown" as const, value: cur.phase ?? "maintain", options: PHASES.map((p) => ({ value: p.id, label: `${p.emoji} ${p.label}` })) },
       { key: "kcal", label: "Calories (kcal)", type: "number" as const, value: cur.kcal || "" },
       { key: "protein", label: "Protein (g)", type: "number" as const, value: cur.protein || "" },
       { key: "carbs", label: "Carbs (g)", type: "number" as const, value: cur.carbs || "" },

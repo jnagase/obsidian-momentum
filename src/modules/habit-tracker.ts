@@ -6,6 +6,7 @@ import { wordsDate } from "../locale";
 import { habitDoneOn, habitStreak, streakFromDoneFn } from "../habitutil";
 import { drawRing, drawLineChart } from "../charts";
 import { ACCENT } from "../palette";
+import { calorieGoalMet, goalOn } from "../caloriegoal";
 
 interface SystemHabit {
   label: string;
@@ -55,13 +56,12 @@ export class HabitTrackerModule {
     studyCards.forEach((c) => { if (c.modified) studyDays.add(c.modified.substring(0, 10)); });
     const waterLog = this.ctx.store.loadWaterLog();
     const wt = cfg.waterTarget || 2.5;
-    const calTarget = cfg.calorieTarget || 2000;
 
     const systemHabits: SystemHabit[] = [
       { label: "🏋️ Workout", color: "#16a34a", done: (ds) => gym.has(ds) },
       { label: "🥗 Logged meal", color: "#f59e0b", done: (ds) => mealDays.has(ds) },
       { label: "💧 Water goal", color: "#3b82f6", done: (ds) => (waterLog[ds] || 0) >= wt },
-      { label: "🎯 Calorie goal", color: "#10b981", done: (ds) => { const c = mealCal.get(ds) || 0; return c > 0 && c <= calTarget; } },
+      { label: "🎯 Calorie goal", color: "#10b981", done: (ds) => calorieGoalMet(goalOn(cfg, ds), mealCal.get(ds) || 0) },
       { label: "✅ Completed task", color: ACCENT, done: (ds) => taskDone.has(ds) },
       ...(this.ctx.hideStudies ? [] : [{ label: "📚 Studied", color: "#ec4899", done: (ds: string) => studyDays.has(ds) }]),
     ];

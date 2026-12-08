@@ -1003,3 +1003,11 @@ a.pa-drive-tname:hover{color:var(--text-accent)}
 /* Storage overview footer tip (keep screen awake for a long mobile sync) */
 .pa-storage-note{margin-top:12px;padding:0.6em 0.8em;border-radius:8px;background:var(--background-secondary);color:var(--text-muted);font-size:0.8em;line-height:1.45}
 .pa-storage-note strong{color:var(--text-normal)}
+
+/* Nutrition: the calorie goal (first-time card, the goal now and its history). */
+.pa-goal-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.pa-goal-field { display: inline-flex; align-items: center; gap: 4px; }
+.pa-goal-field .pa-fit-input { width: 5.5em; }
+.pa-goal-rule { margin-bottom: 6px; }
+.pa-goal-now { font-weight: 600; margin: 4px 0; }
+.pa-goal-history { margin: 8px 0 0; padding-left: 18px; color: var(--text-muted); font-size: 0.9em; }

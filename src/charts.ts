@@ -273,12 +273,15 @@ export interface LineSeries {
   values: Array<number | null>;
 }
 
-/** A multi-series line chart with axis labels, an optional dashed goal line and a legend. */
+/**
+ * A multi-series line chart with axis labels, an optional dashed goal line and a legend. `goal` is one value for a
+ * flat line, or one value per label for a goal that changed over time (drawn as steps).
+ */
 export function drawLineChart(
   parent: HTMLElement,
   labels: string[],
   series: LineSeries[],
-  opts: { goal?: number; goalColor?: string; height?: number; format?: (n: number) => string } = {}
+  opts: { goal?: number | number[]; goalColor?: string; height?: number; format?: (n: number) => string } = {}
 ): void {
   const wrap = parent.createDiv({ cls: "pa-linechart" });
   const height = opts.height ?? 220;
@@ -303,7 +306,8 @@ export function drawLineChart(
   const padT = 10;
   const padB = 26;
 
-  let max = opts.goal ?? 0;
+  const goals = opts.goal == null ? null : Array.isArray(opts.goal) ? opts.goal : labels.map(() => opts.goal as number);
+  let max = goals ? Math.max(0, ...goals) : 0;
   let min = Infinity;
   series.forEach((s) => s.values.forEach((v) => { if (v != null) { if (v > max) max = v; if (v < min) min = v; } }));
   if (!isFinite(min)) min = 0;
@@ -342,9 +346,18 @@ export function drawLineChart(
   });
 
   // Goal line
-  if (opts.goal != null) {
-    const y = yAt(opts.goal);
-    svg.appendChild(svgEl("line", { x1: padL, y1: y, x2: w - padR, y2: y, stroke: opts.goalColor || "#dc2626", "stroke-width": 1.5, "stroke-dasharray": "5 4" }));
+  if (goals && goals.length) {
+    const stroke = opts.goalColor || "#dc2626";
+    if (goals.every((g) => g === goals[0])) {
+      const y = yAt(goals[0]);
+      svg.appendChild(svgEl("line", { x1: padL, y1: y, x2: w - padR, y2: y, stroke, "stroke-width": 1.5, "stroke-dasharray": "5 4" }));
+    } else {
+      // Steps: each day's goal holds until halfway to the next day, where the line jumps to the new goal.
+      const edge = (i: number) => (i <= 0 ? padL : i >= goals.length ? w - padR : (xAt(i - 1) + xAt(i)) / 2);
+      const pts: string[] = [];
+      goals.forEach((g, i) => pts.push(`${edge(i).toFixed(1)},${yAt(g).toFixed(1)}`, `${edge(i + 1).toFixed(1)},${yAt(g).toFixed(1)}`));
+      svg.appendChild(svgEl("polyline", { fill: "none", points: pts.join(" "), stroke, "stroke-width": 1.5, "stroke-dasharray": "5 4", class: "pa-goal-steps" }));
+    }
   }
 
   // X labels

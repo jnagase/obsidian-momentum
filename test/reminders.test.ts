@@ -20,7 +20,7 @@ describe("water", () => {
     const rs = planReminders(base({ water: { [TODAY]: 1.0 } }), { ...DEFAULT_REMINDER_PREFS, meals: false, summary: false }, at("08:30"), 1);
     // 1.0 L of 2.5: past 30% (0.75) at 11h, behind 55% (1.375) at 14h and 80% (2.0) at 17h.
     expect(keys(rs)).toEqual([`water:${TODAY}:14:00`, `water:${TODAY}:17:00`]);
-    expect(rs[0].body).toBe("You're at 1.0 L of 2.5 L today.");
+    expect(rs[0].body).toBe("You're at 1.00 L of 2.50 L today.");
     expect(rs[0].page).toBe("nutrition");
   });
 
@@ -33,7 +33,13 @@ describe("water", () => {
   it("writes liters in the region's format", () => {
     setDeviceLocale("pt-BR");
     const [r] = planReminders(base({ water: { [TODAY]: 0.5 } }), { ...DEFAULT_REMINDER_PREFS, meals: false, summary: false }, at("08:00"), 1);
-    expect(r.body).toBe("You're at 0,5 L of 2,5 L today.");
+    expect(r.body).toBe("You're at 0,50 L of 2,50 L today.");
+  });
+
+  it("keeps two decimals like the Hydration card: 750 ml is 0,75 L, not 0,8 L", () => {
+    setDeviceLocale("pt-BR");
+    const [r] = planReminders(base({ water: { [TODAY]: 0.75 } }), { ...DEFAULT_REMINDER_PREFS, meals: false, summary: false }, at("08:00"), 1);
+    expect(r.body).toBe("You're at 0,75 L of 2,50 L today.");
   });
 });
 
@@ -69,11 +75,11 @@ describe("evening summary", () => {
   const habits = ["Read", "Meditate", "Stretch"].map((name, i) => ({ id: `h${i}`, name, emoji: "⭐", habitType: "do", log: i === 0 ? { [TODAY]: true } : {} }));
 
   it("one notification with what is left: habits, water and the calories against the day's goal", () => {
-    const [r] = planReminders(base({ habits, water: { [TODAY]: 1.2 }, calories: { [TODAY]: 1200 }, calorieGoal: () => ({ from: TODAY, phase: "cut", kcal: 1600, protein: 0, carbs: 0 }) }), prefs, at("10:00"), 1);
+    const [r] = planReminders(base({ habits, water: { [TODAY]: 1.25 }, calories: { [TODAY]: 1200 }, calorieGoal: () => ({ from: TODAY, phase: "cut", kcal: 1600, protein: 0, carbs: 0 }) }), prefs, at("10:00"), 1);
     expect(r.key).toBe(`summary:${TODAY}`);
     expect(r.at).toEqual(at("21:00"));
     expect(r.title).toBe("🌙 1 of 3 habits done today");
-    expect(r.body).toBe("Left: Meditate, Stretch. 💧 1.2 L of 2.5 L. 🥗 1,200 of 1,600 kcal.");
+    expect(r.body).toBe("Left: Meditate, Stretch. 💧 1.25 L of 2.50 L. 🥗 1,200 of 1,600 kcal.");
   });
 
   it("is not sent when nothing is left", () => {

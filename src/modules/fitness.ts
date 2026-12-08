@@ -1,7 +1,7 @@
 import { PAContext } from "../context";
 import { Exercise, ExerciseKind, Split, Workout, WorkoutExercise, DEFAULT_SPLITS } from "../types";
 import { ConfirmModal, FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
-import { todayLocal, ymd } from "../util";
+import { todayLocal, ymd, UI_LOCALE } from "../util";
 import { drawRing, drawLineChart, LineSeries } from "../charts";
 import { computePace } from "../data";
 import { weightUnit, kgToDisplay, displayToKg } from "../loaders";
@@ -175,7 +175,7 @@ export class FitnessModule {
     card.createEl("h3", { text: "📅 Workout calendar", cls: "pa-panel-title" });
     const header = card.createDiv({ cls: "pa-cal-head" });
     const prev = header.createEl("button", { text: "←", cls: "pa-icon-btn" });
-    header.createSpan({ text: new Date(this.calYear, this.calMonth, 1).toLocaleString("default", { month: "long", year: "numeric" }), cls: "pa-cal-title" });
+    header.createSpan({ text: new Date(this.calYear, this.calMonth, 1).toLocaleString(UI_LOCALE, { month: "long", year: "numeric" }), cls: "pa-cal-title" });
     const next = header.createEl("button", { text: "→", cls: "pa-icon-btn" });
     prev.onclick = () => { this.calMonth--; if (this.calMonth < 0) { this.calMonth = 11; this.calYear--; } this.ctx.refresh(); };
     next.onclick = () => { this.calMonth++; if (this.calMonth > 11) { this.calMonth = 0; this.calYear++; } this.ctx.refresh(); };

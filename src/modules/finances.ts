@@ -1,7 +1,7 @@
 import { PAContext } from "../context";
 import { RecurringItem, Transaction, SavingsBucket } from "../types";
 import { ConfirmModal, FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
-import { todayLocal } from "../util";
+import { todayLocal, UI_LOCALE } from "../util";
 import { drawRing, drawDonut, drawLineChart } from "../charts";
 import { ACCENT, ACCENT_ALT } from "../palette";
 
@@ -52,7 +52,7 @@ export class FinancesModule {
     return `${this.cur()}${(Math.round(n * 100) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
   private monthPrefix(): string { return `${this.calYear}-${String(this.calMonth + 1).padStart(2, "0")}`; }
-  private monthLabel(): string { return new Date(this.calYear, this.calMonth, 1).toLocaleString("default", { month: "long" }); }
+  private monthLabel(): string { return new Date(this.calYear, this.calMonth, 1).toLocaleString(UI_LOCALE, { month: "long" }); }
   private fmtShort(n: number): string {
     const cur = this.cur();
     const abs = Math.abs(n);

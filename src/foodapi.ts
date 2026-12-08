@@ -14,6 +14,9 @@ export interface FoodResult {
 // Identify the app per Open Food Facts usage guidelines.
 const USER_AGENT = "Momentum-Obsidian/0.9.5 (github.com/jnagase/obsidian-momentum)";
 const BASE = "https://world.openfoodfacts.org";
+// Text search. The old `world.openfoodfacts.org/cgi/search.pl` answers 503 to anonymous clients
+// ("heavy abuse by LLMs and scrapers"); this is Open Food Facts' current search service.
+const SEARCH = "https://search.openfoodfacts.org/search";
 
 const num = (v: unknown): number => {
   const n = typeof v === "string" ? parseFloat(v) : (v as number);
@@ -26,9 +29,16 @@ const round1 = (v: unknown): number | undefined => {
 
 interface OFFProduct {
   product_name?: string;
-  brands?: string;
+  /** A comma-separated string from the product API; a list of taxonomy tags ("xx:Chiquita") from the search. */
+  brands?: string | string[];
   serving_size?: string;
   nutriments?: Record<string, unknown>;
+}
+
+/** The first brand, without the search's language prefix ("xx:Chiquita" → "Chiquita"). */
+function firstBrand(brands: string | string[] | undefined): string {
+  const first = Array.isArray(brands) ? brands[0] : (brands || "").split(",")[0];
+  return (first || "").trim().replace(/^[a-z]{2}:/, "").trim();
 }
 
 function mapProduct(p: OFFProduct): FoodResult | null {
@@ -39,7 +49,7 @@ function mapProduct(p: OFFProduct): FoodResult | null {
   if (kcal100 <= 0) return null;
   return {
     name,
-    brand: (p.brands || "").split(",")[0]?.trim() || "",
+    brand: firstBrand(p.brands),
     kcal100,
     protein100: round1(n["proteins_100g"]),
     carbs100: round1(n["carbohydrates_100g"]),
@@ -53,10 +63,10 @@ export async function searchFoods(query: string, limit = 20): Promise<FoodResult
   const q = query.trim();
   if (!q) return [];
   const fields = "product_name,brands,nutriments,serving_size";
-  const url = `${BASE}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=${limit}&fields=${fields}`;
+  const url = `${SEARCH}?q=${encodeURIComponent(q)}&page_size=${limit}&fields=${fields}`;
   const res = await requestUrl({ url, headers: { "User-Agent": USER_AGENT } });
-  const data = res.json as { products?: OFFProduct[] };
-  const products = data.products || [];
+  const data = res.json as { hits?: OFFProduct[] };
+  const products = data.hits || [];
   const seen = new Set<string>();
   const out: FoodResult[] = [];
   for (const p of products) {

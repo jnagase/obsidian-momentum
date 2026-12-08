@@ -1,7 +1,7 @@
 import { PAContext } from "../context";
 import { Habit } from "../types";
 import { ConfirmModal, FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
-import { todayLocal, ymd } from "../util";
+import { todayLocal, ymd, UI_LOCALE } from "../util";
 import { habitDoneOn, habitStreak, streakFromDoneFn } from "../habitutil";
 import { drawRing, drawLineChart } from "../charts";
 import { ACCENT } from "../palette";
@@ -120,7 +120,7 @@ export class HabitTrackerModule {
 
     const nav = panel.createDiv({ cls: "pa-cal-head" });
     const prev = nav.createEl("button", { text: "←", cls: "pa-icon-btn" });
-    nav.createSpan({ text: new Date(this.calYear, this.calMonth, 1).toLocaleString("default", { month: "long", year: "numeric" }), cls: "pa-cal-title" });
+    nav.createSpan({ text: new Date(this.calYear, this.calMonth, 1).toLocaleString(UI_LOCALE, { month: "long", year: "numeric" }), cls: "pa-cal-title" });
     const next = nav.createEl("button", { text: "→", cls: "pa-icon-btn" });
     prev.onclick = () => { this.calMonth--; if (this.calMonth < 0) { this.calMonth = 11; this.calYear--; } this.ctx.refresh(); };
     next.onclick = () => { this.calMonth++; if (this.calMonth > 11) { this.calMonth = 0; this.calYear++; } this.ctx.refresh(); };

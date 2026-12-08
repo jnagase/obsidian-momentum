@@ -124,10 +124,10 @@ export function drawBars(
   parent: HTMLElement,
   data: Array<{ label: string; value: number }>,
   max: number,
-  color: string,
+  /** One color for every bar, or a color per bar (e.g. green once a day reaches its goal). */
+  color: string | ((d: { label: string; value: number }) => string),
   height = 120,
-  format?: (n: number) => string,
-  goal?: number
+  format?: (n: number) => string
 ): void {
   const wrap = parent.createDiv({ cls: "pa-bars" });
   const w = Math.max(data.length * 44, 120);
@@ -162,19 +162,12 @@ export function drawBars(
     }));
   }
 
-  // Optional goal: a dashed line across the chart (same style as drawLineChart's goal), so the days that
-  // reached it stand out. Drawn before the bars' labels so a value label sits on top of it.
-  if (goal && goal > 0) {
-    const gy = zeroY - (goal / span) * chartH;
-    svg.appendChild(svgEl("line", { x1: 0, y1: gy, x2: w, y2: gy, stroke: "#dc2626", "stroke-width": 1, "stroke-dasharray": "5 4" }));
-  }
-
   data.forEach((d, i) => {
     const x = gap + i * (barW + gap);
     const h = Math.round((Math.abs(d.value) / span) * chartH);
     const negative = d.value < 0;
     const barTop = negative ? zeroY : zeroY - h;
-    if (h > 0) svg.appendChild(svgEl("rect", { x, y: barTop, width: barW, height: h, rx: 4, fill: color }));
+    if (h > 0) svg.appendChild(svgEl("rect", { x, y: barTop, width: barW, height: h, rx: 4, fill: typeof color === "function" ? color(d) : color }));
     // Value label: just outside the bar (above a positive one, below a negative one),
     // clamped so it always stays inside the chart and clear of the category labels.
     const valY = negative ? Math.min(barTop + h + 9, height - 13) : Math.max(barTop - 4, 10);

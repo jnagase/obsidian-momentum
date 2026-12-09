@@ -1,3 +1,5 @@
+import { t } from "../i18n";
+
 import { App, Modal, Notice, TFile } from "obsidian";
 import { PAContext } from "../context";
 import { ConfirmModal } from "../ui";
@@ -39,10 +41,10 @@ export class JournalModule {
       if (opt) moodByDate.set(e.date, opt.color);
     }
 
-    root.createEl("h2", { text: "📓 Journal", cls: "pa-h1" });
+    root.createEl("h2", { text: t("journal.title"), cls: "pa-h1" });
     root.createEl("p", {
       cls: "pa-muted",
-      text: "A daily journal guided by templates. Entries are plain notes in your vault — write, add images and format them like any other note.",
+      text: t("journal.subtitle"),
     });
 
     this.renderSelectedDay(root, today);
@@ -55,29 +57,29 @@ export class JournalModule {
     const date = this.selectedDate;
     const file = this.ctx.store.getJournalEntryFile(date);
     const panel = root.createDiv({ cls: "pa-panel" });
-    panel.createDiv({ cls: "pa-panel-title", text: date === today ? "Today" : this.prettyDate(date) });
+    panel.createDiv({ cls: "pa-panel-title", text: date === today ? t("common.today") : this.prettyDate(date) });
 
     if (file) {
       const fm = this.ctx.store.frontmatter(file);
       const tmpl = findTemplate(typeof fm.template === "string" ? fm.template : "");
       const row = panel.createDiv({ cls: "pa-journal-today" });
-      row.createSpan({ cls: "pa-muted", text: tmpl ? `Entry started — ${tmpl.emoji} ${tmpl.name}.` : "Entry started." });
-      const open = row.createEl("button", { cls: "pa-btn", text: "Open entry" });
+      row.createSpan({ cls: "pa-muted", text: tmpl ? t("journal.entryStartedWith", { emoji: tmpl.emoji, name: tmpl.name }) : t("journal.entryStarted") });
+      const open = row.createEl("button", { cls: "pa-btn", text: t("journal.openEntry") });
       open.onclick = () => this.openFile(file);
-      panel.createDiv({ cls: "pa-muted pa-journal-hint", text: "Start another entry for this day:" });
+      panel.createDiv({ cls: "pa-muted pa-journal-hint", text: t("journal.startAnother") });
     } else {
-      panel.createDiv({ cls: "pa-muted pa-journal-hint", text: `Start ${date === today ? "today" : "this day"} with a template:` });
+      panel.createDiv({ cls: "pa-muted pa-journal-hint", text: t(date === today ? "journal.startToday" : "journal.startThisDay") });
     }
 
     const grid = panel.createDiv({ cls: "pa-journal-templates" });
-    for (const t of BUILTIN_TEMPLATES) {
+    for (const tmpl of BUILTIN_TEMPLATES) {
       const card = grid.createDiv({ cls: "pa-journal-tmpl" });
       card.setAttr("role", "button");
       card.setAttr("tabindex", "0");
-      card.createSpan({ cls: "pa-journal-tmpl-emoji", text: t.emoji });
-      card.createDiv({ cls: "pa-journal-tmpl-name", text: t.name });
-      card.createDiv({ cls: "pa-journal-tmpl-desc", text: t.description });
-      const go = () => void this.chooseTemplate(date, t);
+      card.createSpan({ cls: "pa-journal-tmpl-emoji", text: tmpl.emoji });
+      card.createDiv({ cls: "pa-journal-tmpl-name", text: tmpl.name });
+      card.createDiv({ cls: "pa-journal-tmpl-desc", text: tmpl.description });
+      const go = () => void this.chooseTemplate(date, tmpl);
       card.onclick = go;
       card.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
     }
@@ -95,7 +97,7 @@ export class JournalModule {
         const file = await this.ctx.store.createJournalEntry(date, template.id, renderTemplateBody(template, date), answers);
         this.openFile(file);
         this.ctx.refresh();
-      } catch (e) { new Notice(`Couldn't start the entry: ${e instanceof Error ? e.message : String(e)}`); }
+      } catch (e) { new Notice(t("journal.startFailed", { error: e instanceof Error ? e.message : String(e) })); }
     }).open();
   }
 
@@ -109,7 +111,7 @@ export class JournalModule {
     });
     const nav = head.createDiv({ cls: "pa-journal-cal-nav" });
     const prev = nav.createEl("button", { text: "←", cls: "pa-icon-btn" });
-    const todayBtn = nav.createEl("button", { text: "Today", cls: "pa-icon-btn" });
+    const todayBtn = nav.createEl("button", { text: t("common.today"), cls: "pa-icon-btn" });
     const next = nav.createEl("button", { text: "→", cls: "pa-icon-btn" });
     prev.onclick = () => { this.calMonth--; if (this.calMonth < 0) { this.calMonth = 11; this.calYear--; } this.ctx.refresh(); };
     next.onclick = () => { this.calMonth++; if (this.calMonth > 11) { this.calMonth = 0; this.calYear++; } this.ctx.refresh(); };
@@ -120,7 +122,8 @@ export class JournalModule {
     };
 
     const dow = card.createDiv({ cls: "pa-cal-dow-row" });
-    ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach((d) => dow.createDiv({ text: d, cls: "pa-cal-dow" }));
+    // 4 Jan 2026 is a Sunday: the short day names in the language of the moment.
+    for (let i = 0; i < 7; i++) dow.createDiv({ text: wordsDate(new Date(2026, 0, 4 + i), { weekday: "short" }), cls: "pa-cal-dow" });
 
     const days = card.createDiv({ cls: "pa-cal-grid pa-cal-days" });
     const firstDow = new Date(this.calYear, this.calMonth, 1).getDay();
@@ -147,17 +150,17 @@ export class JournalModule {
   // ---- History table (check-in colour chips per day) ------------------------------------
   private renderHistoryTable(root: HTMLElement, entries: JournalEntry[]): void {
     const panel = root.createDiv({ cls: "pa-panel" });
-    panel.createDiv({ cls: "pa-panel-title", text: "Recent entries" });
+    panel.createDiv({ cls: "pa-panel-title", text: t("journal.recent") });
     if (entries.length === 0) {
-      panel.createDiv({ cls: "pa-muted", text: "No entries yet — pick a day and a template above." });
+      panel.createDiv({ cls: "pa-muted", text: t("journal.noEntries") });
       return;
     }
 
     const table = panel.createDiv({ cls: "pa-journal-table" });
     const head = table.createDiv({ cls: "pa-journal-trow pa-journal-thead" });
-    head.createSpan({ cls: "pa-journal-tc-date", text: "Date" });
+    head.createSpan({ cls: "pa-journal-tc-date", text: t("journal.colDate") });
     for (const q of CHECKIN_QUESTIONS) head.createSpan({ cls: "pa-journal-tc", text: q.name });
-    head.createSpan({ cls: "pa-journal-tc pa-journal-tc-tmpl", text: "Template" });
+    head.createSpan({ cls: "pa-journal-tc pa-journal-tc-tmpl", text: t("journal.colTemplate") });
     head.createSpan({ cls: "pa-journal-tc pa-journal-tc-act" });
 
     for (const e of entries.slice(0, 14)) {
@@ -187,10 +190,10 @@ export class JournalModule {
 
       const act = row.createSpan({ cls: "pa-journal-tc pa-journal-tc-act" });
       const del = act.createEl("button", { text: "🗑", cls: "pa-icon-btn" });
-      del.setAttr("aria-label", `Delete journal entry for ${e.date}`);
+      del.setAttr("aria-label", t("journal.deleteLabel", { date: e.date }));
       del.onclick = (ev) => {
         ev.stopPropagation();
-        new ConfirmModal(this.ctx.app, `Delete the journal entry for ${e.date}? It's moved to your system trash.`, async () => {
+        new ConfirmModal(this.ctx.app, t("journal.deleteConfirm", { date: e.date }), async () => {
           await this.ctx.store.deleteJournalEntry(e.path);
           this.ctx.refresh();
         }).open();
@@ -226,8 +229,8 @@ class JournalCheckinModal extends Modal {
   onOpen(): void {
     const { contentEl } = this;
     contentEl.addClass("pa-checkin-modal");
-    contentEl.createEl("h3", { text: "Quick check-in" });
-    contentEl.createEl("p", { cls: "pa-muted", text: "How are you today? (Optional — tap what fits)" });
+    contentEl.createEl("h3", { text: t("journal.checkinTitle") });
+    contentEl.createEl("p", { cls: "pa-muted", text: t("journal.checkinIntro") });
 
     for (const q of CHECKIN_QUESTIONS) {
       const block = contentEl.createDiv({ cls: "pa-checkin-q" });
@@ -251,9 +254,9 @@ class JournalCheckinModal extends Modal {
     }
 
     const actions = contentEl.createDiv({ cls: "pa-checkin-actions" });
-    const skip = actions.createEl("button", { text: "Skip" });
+    const skip = actions.createEl("button", { text: t("journal.skip") });
     skip.onclick = () => { this.close(); void this.onSubmit({}); };
-    const start = actions.createEl("button", { cls: "mod-cta", text: "Start writing" });
+    const start = actions.createEl("button", { cls: "mod-cta", text: t("journal.startWriting") });
     start.onclick = () => { this.close(); void this.onSubmit(this.answers); };
   }
 

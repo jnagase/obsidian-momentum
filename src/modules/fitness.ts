@@ -1,3 +1,4 @@
+import { t as tx, tn } from "../i18n";
 import { PAContext } from "../context";
 import { Exercise, ExerciseKind, Split, Workout, WorkoutExercise, DEFAULT_SPLITS } from "../types";
 import { ConfirmModal, FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
@@ -77,13 +78,12 @@ export class FitnessModule {
   private renderHeader(root: HTMLElement, workouts: Workout[]): void {
     const head = root.createDiv({ cls: "pa-ht-header" });
     const left = head.createDiv();
-    left.createDiv({ text: "🏋️ Fitness", cls: "pa-h1" });
-    left.createDiv({ text: "Workouts & progress", cls: "pa-muted" });
+    left.createDiv({ text: tx("fitness.title"), cls: "pa-h1" });
+    left.createDiv({ text: tx("fitness.subtitle"), cls: "pa-muted" });
     appendSidebarBtn(left, this.ctx.openSidePanel);
 
     const rings = head.createDiv({ cls: "pa-ht-rings" });
     const now = new Date();
-    const monthAbbr = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     for (let m = 2; m >= 0; m--) {
       const d = new Date(now.getFullYear(), now.getMonth() - m, 1);
       const y = d.getFullYear();
@@ -94,7 +94,7 @@ export class FitnessModule {
       const workoutDays = new Set(workouts.filter((w) => w.date.startsWith(prefix)).map((w) => w.date)).size;
       const pct = daysElapsed ? Math.round((workoutDays / daysElapsed) * 100) : 0;
       const color = pct >= 70 ? "#16a34a" : pct >= 30 ? ACCENT : "#d97706";
-      drawRing(rings, pct, color, `${monthAbbr[mon]} ${String(y).slice(2)} · ${workoutDays}/${daysElapsed}d`, 58);
+      drawRing(rings, pct, color, tx("fitness.ringLabel", { month: wordsDate(d, { month: "short" }), year: String(y).slice(2), done: workoutDays, days: daysElapsed }), 58);
     }
   }
 
@@ -102,7 +102,7 @@ export class FitnessModule {
   private renderWorkoutPlan(root: HTMLElement, exercises: Exercise[]): void {
     const splits = this.getSplits();
     const panel = root.createDiv({ cls: "pa-panel" });
-    panel.createEl("h3", { text: `📋 Workout Plan — ${splits.length} slots · tap a card to edit`, cls: "pa-panel-title" });
+    panel.createEl("h3", { text: tx("fitness.planTitle", { n: splits.length }), cls: "pa-panel-title" });
 
     const grid = panel.createDiv({ cls: "pa-plan-grid" });
     splits.forEach((s) => {
@@ -114,9 +114,9 @@ export class FitnessModule {
         this.ctx.refresh();
       };
       const ch = card.createDiv({ cls: "pa-plan-head" });
-      ch.createSpan({ text: `${s.id} - ${s.name} (${exs.length} ex)`, cls: "pa-plan-title" });
+      ch.createSpan({ text: tx("fitness.planCard", { id: s.id, name: s.name, n: exs.length }), cls: "pa-plan-title" });
       const listEl = card.createDiv({ cls: "pa-plan-list" });
-      if (!exs.length) listEl.createDiv({ cls: "pa-muted", text: "No exercises" });
+      if (!exs.length) listEl.createDiv({ cls: "pa-muted", text: tx("fitness.noExercises") });
       else exs.forEach((ex) => listEl.createDiv({ cls: "pa-plan-ex", text: `${ex.name} — ${ex.sets}${ex.weight ? ` · ${fmtUpTo(this.wShow(ex.weight), 1)}${this.wUnit()}` : ""}` }));
     });
   }
@@ -138,10 +138,10 @@ export class FitnessModule {
       c.createDiv({ text: value, cls: "pa-stat-value" });
       c.createDiv({ text: label, cls: "pa-stat-label" });
     };
-    stat("🏋️ SESSIONS", String(total));
-    stat("🔥 STREAK", String(streak));
-    stat("⏱ AVG MIN", fmtNumber(avg));
-    stat("📅 LAST", last !== "—" ? dayTick(last) : "—");
+    stat(tx("fitness.statSessions"), String(total));
+    stat(tx("fitness.statStreak"), String(streak));
+    stat(tx("fitness.statAvgMin"), fmtNumber(avg));
+    stat(tx("fitness.statLast"), last !== "—" ? dayTick(last) : "—");
   }
 
   // ---- Calendar ----
@@ -173,7 +173,7 @@ export class FitnessModule {
     });
 
     const card = root.createDiv({ cls: "pa-panel" });
-    card.createEl("h3", { text: "📅 Workout calendar", cls: "pa-panel-title" });
+    card.createEl("h3", { text: tx("fitness.calendar"), cls: "pa-panel-title" });
     const header = card.createDiv({ cls: "pa-cal-head" });
     const prev = header.createEl("button", { text: "←", cls: "pa-icon-btn" });
     header.createSpan({ text: wordsDate(new Date(this.calYear, this.calMonth, 1), { month: "long", year: "numeric" }), cls: "pa-cal-title" });
@@ -182,7 +182,8 @@ export class FitnessModule {
     next.onclick = () => { this.calMonth++; if (this.calMonth > 11) { this.calMonth = 0; this.calYear++; } this.ctx.refresh(); };
 
     const dow = card.createDiv({ cls: "pa-cal-dow-row" });
-    ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach((d) => dow.createDiv({ text: d, cls: "pa-cal-dow" }));
+    // 4 Jan 2026 is a Sunday: the week's short day names in the texts' language.
+    for (let i = 0; i < 7; i++) dow.createDiv({ text: wordsDate(new Date(2026, 0, 4 + i), { weekday: "short" }), cls: "pa-cal-dow" });
     const days = card.createDiv({ cls: "pa-cal-grid pa-cal-days" });
     const firstDow = new Date(this.calYear, this.calMonth, 1).getDay();
     const daysInMonth = new Date(this.calYear, this.calMonth + 1, 0).getDate();
@@ -219,7 +220,7 @@ export class FitnessModule {
     const UL = weightUnit(u); // "kg" | "lb" — storage stays kg; this is display/input only.
     const card = root.createDiv({ cls: "pa-panel" });
     const head = card.createDiv({ cls: "pa-section-head" });
-    head.createEl("h3", { text: "⚖️ body weight", cls: "pa-panel-title" });
+    head.createEl("h3", { text: tx("fitness.bodyWeight"), cls: "pa-panel-title" });
 
     // Unit selector (kg / lb) right where the weights are — storage stays kg; this only changes
     // how weights are shown and typed, across body weight AND exercise weights.
@@ -229,7 +230,7 @@ export class FitnessModule {
     const optKg = unitSel.createEl("option", { value: "metric" }); optKg.textContent = weightUnit("metric");
     const optLb = unitSel.createEl("option", { value: "imperial" }); optLb.textContent = weightUnit("imperial");
     unitSel.value = u;
-    unitSel.setAttr("aria-label", "Weight unit (kg or lb)");
+    unitSel.setAttr("aria-label", tx("fitness.unitLabel"));
     unitSel.onchange = () => void (async () => {
       const cfg = await this.ctx.store.loadConfig();
       cfg.unitSystem = unitSel.value === "imperial" ? "imperial" : "metric";
@@ -245,9 +246,9 @@ export class FitnessModule {
     const goalInput = goalWrap.createEl("input", { cls: "pa-fit-input pa-weight-goal-input" });
     goalInput.type = "number";
     goalInput.step = "0.1";
-    goalInput.placeholder = "Goal";
+    goalInput.placeholder = tx("fitness.goal");
     if (goal > 0) goalInput.value = String(kgToDisplay(goal, u));
-    goalInput.setAttr("aria-label", `Goal weight in ${u === "imperial" ? "pounds" : "kilograms"}`);
+    goalInput.setAttr("aria-label", u === "imperial" ? tx("fitness.goalInPounds") : tx("fitness.goalInKilograms"));
     goalWrap.createSpan({ text: UL, cls: "pa-muted" });
     goalInput.onchange = () => void (async () => {
       const cfg = await this.ctx.store.loadConfig();
@@ -275,10 +276,10 @@ export class FitnessModule {
       summary.createSpan({ cls: "pa-muted", text: `· ${numericDate(new Date(last + "T00:00:00"))}` });
       if (goal > 0) {
         const toGo = kgToDisplay(latest - goal, u);
-        summary.createSpan({ cls: "pa-muted", text: toGo === 0 ? "· at goal 🎉" : `· ${fmtUpTo(Math.abs(toGo), 1)} ${UL} to goal` });
+        summary.createSpan({ cls: "pa-muted", text: toGo === 0 ? tx("fitness.atGoal") : tx("fitness.toGoal", { weight: `${fmtUpTo(Math.abs(toGo), 1)} ${UL}` }) });
       }
     } else {
-      summary.createSpan({ cls: "pa-muted", text: "No weigh-ins yet. Log your first below." });
+      summary.createSpan({ cls: "pa-muted", text: tx("fitness.noWeighIns") });
     }
 
     // Manual add row: weight (kg) + date (defaults today) + save.
@@ -286,20 +287,20 @@ export class FitnessModule {
     const kgInput = addRow.createEl("input", { cls: "pa-fit-input" });
     kgInput.type = "number";
     kgInput.step = "0.1";
-    kgInput.placeholder = `Weight (${UL})`;
-    kgInput.setAttr("aria-label", `Weight in ${u === "imperial" ? "pounds" : "kilograms"}`);
+    kgInput.placeholder = tx("fitness.weightPlaceholder", { unit: UL });
+    kgInput.setAttr("aria-label", u === "imperial" ? tx("fitness.weightInPounds") : tx("fitness.weightInKilograms"));
     const dateInput = addRow.createEl("input", { cls: "pa-fit-input" });
     dateInput.type = "date";
     dateInput.value = todayLocal();
-    dateInput.setAttr("aria-label", "Date of the weigh-in");
-    const save = addRow.createEl("button", { cls: "pa-btn", text: "Save" });
+    dateInput.setAttr("aria-label", tx("fitness.weighInDate"));
+    const save = addRow.createEl("button", { cls: "pa-btn", text: tx("common.save") });
     const doSave = () => {
       const kg = displayToKg(parseFloat(kgInput.value) || 0, u); // store canonical kg
-      if (kg <= 0) { toast(`Enter a weight in ${UL}`); return; }
+      if (kg <= 0) { toast(tx("fitness.enterWeight", { unit: UL })); return; }
       const date = dateInput.value || todayLocal();
       void (async () => {
         await this.ctx.store.logWeight(date, kg);
-        toast(`Logged ${kgToDisplay(kg, u)} ${UL} for ${date}`);
+        toast(tx("fitness.weightLogged", { weight: fmtUpTo(kgToDisplay(kg, u), 2), unit: UL, date: numericDate(new Date(date + "T00:00:00")) }));
         this.ctx.refresh();
       })();
     };
@@ -308,7 +309,7 @@ export class FitnessModule {
 
     // Trend chart (weight over time) with the goal line.
     const labels = dates.map(dayTick);
-    const series: LineSeries[] = [{ name: "Weight", color: ACCENT, values: dates.map((d) => kgToDisplay(log[d], u)) }];
+    const series: LineSeries[] = [{ name: tx("fitness.weightSeries"), color: ACCENT, values: dates.map((d) => kgToDisplay(log[d], u)) }];
     drawLineChart(card, labels, series, { height: 200, goal: goal > 0 ? kgToDisplay(goal, u) : undefined, format: (n) => `${fmtUpTo(n, 1)} ${UL}` });
 
     // Recent weigh-ins (newest first) with a delete for corrections.
@@ -319,7 +320,7 @@ export class FitnessModule {
         row.createSpan({ cls: "pa-weight-row-date", text: numericDate(new Date(d + "T00:00:00")) });
         row.createSpan({ cls: "pa-weight-row-kg", text: `${fmtUpTo(kgToDisplay(log[d], u), 1)} ${UL}` });
         const del = row.createEl("button", { cls: "pa-icon-btn", text: "🗑" });
-        del.setAttr("aria-label", `Delete weigh-in for ${d}`);
+        del.setAttr("aria-label", tx("fitness.deleteWeighIn", { date: numericDate(new Date(d + "T00:00:00")) }));
         del.onclick = () => void (async () => { await this.ctx.store.removeWeight(d); this.ctx.refresh(); })();
       }
     }
@@ -328,9 +329,9 @@ export class FitnessModule {
   private renderWeightProgress(root: HTMLElement, exercises: Exercise[], workouts: Workout[]): void {
     const card = root.createDiv({ cls: "pa-panel" });
     const head = card.createDiv({ cls: "pa-section-head" });
-    head.createEl("h3", { text: "📈 Weight progress", cls: "pa-panel-title" });
+    head.createEl("h3", { text: tx("fitness.weightProgress"), cls: "pa-panel-title" });
     const sel = head.createEl("select", { cls: "pa-select" });
-    this.getSplits().forEach((s) => { const o = sel.createEl("option", { text: `Workout ${s.id}`, value: s.id }); if (s.id === this.weightSplit) o.selected = true; });
+    this.getSplits().forEach((s) => { const o = sel.createEl("option", { text: tx("fitness.workoutSplit", { id: s.id }), value: s.id }); if (s.id === this.weightSplit) o.selected = true; });
     sel.onchange = () => { this.weightSplit = sel.value; this.ctx.refresh(); };
 
     const splitWorkouts = workouts.filter((w) => w.split === this.weightSplit).sort((a, b) => a.date.localeCompare(b.date));
@@ -352,7 +353,7 @@ export class FitnessModule {
   // progress" chart, which stayed empty for most users (it only plotted cardio plan exercises). ----
   private renderSleepChart(root: HTMLElement): void {
     const card = root.createDiv({ cls: "pa-panel" });
-    card.createEl("h3", { text: "😴 Sleep", cls: "pa-panel-title" });
+    card.createEl("h3", { text: tx("fitness.sleep"), cls: "pa-panel-title" });
     const days = this.ctx.store.loadHealthDays();
     // Last 30 calendar days, gaps kept as null so a missing night shows as a break in the line.
     const today = new Date();
@@ -367,15 +368,15 @@ export class FitnessModule {
     }
     const nights = values.filter((v): v is number => v != null);
     if (!nights.length) {
-      card.createDiv({ cls: "pa-muted", text: `No sleep data yet. ${healthSource.connectHint}` });
+      card.createDiv({ cls: "pa-muted", text: tx("fitness.noSleep", { hint: healthSource.connectHint }) });
       return;
     }
     const avg = nights.reduce((a, b) => a + b, 0) / nights.length;
     const hm = (h: number) => `${Math.floor(h)}h${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
     const summary = card.createDiv({ cls: "pa-weight-summary" });
     summary.createSpan({ cls: "pa-weight-current", text: hm(nights[nights.length - 1]) });
-    summary.createSpan({ cls: "pa-muted", text: `· last night · ${hm(avg)} average over ${nights.length} nights` });
-    drawLineChart(card, labels, [{ name: "Sleep", color: "#6366f1", values }], { height: 220, goal: 8, goalColor: "#16a34a", format: hm });
+    summary.createSpan({ cls: "pa-muted", text: tx("fitness.sleepSummary", { avg: hm(avg), n: nights.length }) });
+    drawLineChart(card, labels, [{ name: tx("fitness.sleepSeries"), color: "#6366f1", values }], { height: 220, goal: 8, goalColor: "#16a34a", format: hm });
   }
 
   // ---- Calendar day detail ----
@@ -385,22 +386,22 @@ export class FitnessModule {
     const panel = root.createDiv({ cls: "pa-panel pa-active" });
     const top = panel.createDiv({ cls: "pa-active-top" });
     const totalMin = dayWorkouts.reduce((a, w) => a + (w.duration || 0), 0);
-    top.createEl("h3", { text: `🏋️ ${ds} — ${dayWorkouts.length} workout${dayWorkouts.length === 1 ? "" : "s"}${totalMin ? ` · ${this.fmtMinutes(totalMin)}` : ""}`, cls: "pa-panel-title" });
+    top.createEl("h3", { text: `${tn("fitness.dayTitle", dayWorkouts.length, { date: numericDate(new Date(ds + "T00:00:00")) })}${totalMin ? ` · ${this.fmtMinutes(totalMin)}` : ""}`, cls: "pa-panel-title" });
     const headActions = top.createDiv({ cls: "pa-active-actions" });
     if (dayWorkouts.length) {
       const delDay = headActions.createEl("button", { text: "🗑", cls: "pa-icon-btn" });
-      delDay.setAttr("aria-label", "Delete this day's workout logs");
-      delDay.onclick = () => new ConfirmModal(this.ctx.app, `Delete all ${dayWorkouts.length} workout log${dayWorkouts.length === 1 ? "" : "s"} for ${ds}?`, async () => {
+      delDay.setAttr("aria-label", tx("fitness.deleteDay"));
+      delDay.onclick = () => new ConfirmModal(this.ctx.app, tn("fitness.deleteDayConfirm", dayWorkouts.length, { date: numericDate(new Date(ds + "T00:00:00")) }), async () => {
         for (const w of dayWorkouts) await this.ctx.store.deleteWorkout(w);
         this.selectedDate = null;
         this.ctx.refresh();
       }).open();
     }
     const close = headActions.createEl("button", { text: "✕", cls: "pa-icon-btn" });
-    close.setAttr("aria-label", "Close");
+    close.setAttr("aria-label", tx("common.close"));
     close.onclick = () => { this.selectedDate = null; this.ctx.refresh(); };
 
-    if (!dayWorkouts.length) { panel.createEl("p", { cls: "pa-muted", text: "No workouts logged this day. Tap a workout card in the plan above to log one for this date." }); return; }
+    if (!dayWorkouts.length) { panel.createEl("p", { cls: "pa-muted", text: tx("fitness.noWorkoutsDay") }); return; }
     dayWorkouts.forEach((w) => this.renderLoggedWorkout(panel, w));
   }
 
@@ -418,10 +419,10 @@ export class FitnessModule {
     head.createSpan({ text: this.workoutEmoji(w.split), cls: "pa-wk-imported-icon" });
     const titleWrap = head.createDiv({ cls: "pa-wk-imported-title" });
     titleWrap.createEl("strong", { text: w.split });
-    titleWrap.createSpan({ text: `⌚ from ${healthSource.label}`, cls: "pa-wk-source" });
+    titleWrap.createSpan({ text: tx("fitness.fromSource", { source: healthSource.label }), cls: "pa-wk-source" });
     const del = head.createEl("button", { text: "🗑", cls: "pa-icon-btn" });
-    del.setAttr("aria-label", "Delete this imported workout");
-    del.onclick = () => new ConfirmModal(this.ctx.app, `Delete this ${w.split} workout (${w.duration} min)? It may come back on the next import while it's still in ${healthSource.origin}.`, async () => {
+    del.setAttr("aria-label", tx("fitness.deleteImported"));
+    del.onclick = () => new ConfirmModal(this.ctx.app, tx("fitness.deleteImportedConfirm", { name: w.split, min: w.duration, origin: healthSource.origin }), async () => {
       await this.ctx.store.deleteWorkout(w);
       this.ctx.refresh();
     }).open();
@@ -433,14 +434,14 @@ export class FitnessModule {
       c.createSpan({ text: value, cls: "pa-wk-chip-value" });
       c.setAttr("aria-label", `${label}: ${value}`);
     };
-    if (w.duration) chip("⏱", this.fmtMinutes(w.duration), "Duration");
+    if (w.duration) chip("⏱", this.fmtMinutes(w.duration), tx("fitness.duration"));
     const km = w.exercises.reduce((a, we) => a + (we.distance ?? 0), 0);
-    if (km > 0) chip("📍", `${fmtUpTo(km, 2)} km`, "Distance");
-    if (w.calories) chip("🔥", `${fmtNumber(w.calories)} kcal`, "Calories");
-    if (w.avgHr) chip("❤️", `${fmtNumber(w.avgHr)} bpm`, "Average heart rate");
-    if (w.steps) chip("👣", fmtNumber(w.steps), "Steps");
+    if (km > 0) chip("📍", `${fmtUpTo(km, 2)} km`, tx("fitness.distance"));
+    if (w.calories) chip("🔥", `${fmtNumber(w.calories)} kcal`, tx("fitness.calories"));
+    if (w.avgHr) chip("❤️", `${fmtNumber(w.avgHr)} bpm`, tx("fitness.avgHeartRate"));
+    if (w.steps) chip("👣", fmtNumber(w.steps), tx("fitness.steps"));
     const pace = km > 0 ? computePace(km, w.duration) : null;
-    if (pace != null && /camin|walk|corr|run|esteira|treadmill|hik/i.test(w.split)) chip("🏁", `${fmtUpTo(pace, 1)} min/km`, "Pace");
+    if (pace != null && /camin|walk|corr|run|esteira|treadmill|hik/i.test(w.split)) chip("🏁", `${fmtUpTo(pace, 1)} min/km`, tx("fitness.pace"));
   }
 
   private renderLoggedWorkout(panel: HTMLElement, w: Workout): void {
@@ -457,20 +458,20 @@ export class FitnessModule {
     durInput.value = String(w.duration);
     durWrap.createSpan({ text: "min" });
     const del = head.createEl("button", { text: "🗑", cls: "pa-icon-btn" });
-    del.setAttr("aria-label", "Delete this workout log");
-    del.onclick = () => new ConfirmModal(this.ctx.app, `Delete this ${split?.name || w.split} workout (${w.duration}min)?`, async () => {
+    del.setAttr("aria-label", tx("fitness.deleteLog"));
+    del.onclick = () => new ConfirmModal(this.ctx.app, tx("fitness.deleteLogConfirm", { name: split?.name || w.split, min: w.duration }), async () => {
       await this.ctx.store.deleteWorkout(w);
       this.ctx.refresh();
     }).open();
 
-    if (!w.exercises.length) { card.createEl("p", { cls: "pa-muted", text: "No exercises." }); return; }
+    if (!w.exercises.length) { card.createEl("p", { cls: "pa-muted", text: tx("fitness.noExercisesDot") }); return; }
     const table = card.createEl("table", { cls: "pa-fit-table" });
     const thr = table.createEl("thead").createEl("tr");
     const hasCardio = w.exercises.some((we) => (we.kind ?? "strength") === "cardio");
     const hasStrength = w.exercises.some((we) => (we.kind ?? "strength") === "strength");
-    const headers = ["Exercise"];
-    if (hasStrength) headers.push(`Weight (${this.wUnit()})`, "Sets");
-    if (hasCardio) headers.push("Distance (km)", "Duration (min)", "Pace");
+    const headers = [tx("fitness.colExercise")];
+    if (hasStrength) headers.push(tx("fitness.colWeight", { unit: this.wUnit() }), tx("fitness.colSets"));
+    if (hasCardio) headers.push(tx("fitness.colDistance"), tx("fitness.colDuration"), tx("fitness.pace"));
     headers.forEach((h) => thr.createEl("th", { text: h }));
     const tbody = table.createEl("tbody");
     w.exercises.forEach((we, idx) => {
@@ -496,7 +497,7 @@ export class FitnessModule {
       }
     });
 
-    const save = card.createEl("button", { text: "💾 Save changes", cls: "pa-mini-btn" });
+    const save = card.createEl("button", { text: tx("fitness.saveChanges"), cls: "pa-mini-btn" });
     save.onclick = async () => {
       const updated: WorkoutExercise[] = w.exercises.map((we, idx) => {
         const kind: ExerciseKind = we.kind ?? "strength";
@@ -513,7 +514,7 @@ export class FitnessModule {
       const newDuration = parseFloat(durInput.value) || 0;
       await this.ctx.store.updateWorkoutExercises(w, updated, newDuration);
       this.ctx.refresh();
-      toast("💾 Workout updated");
+      toast(tx("fitness.workoutUpdated"));
     };
   }
 
@@ -537,17 +538,17 @@ export class FitnessModule {
     }
 
     if (!exs.length) {
-      panel.createEl("p", { cls: "pa-muted", text: "No exercises in this workout. Add some with + exercise." });
+      panel.createEl("p", { cls: "pa-muted", text: tx("fitness.emptyWorkout") });
     } else {
       const hasStrength = exs.some((e) => e.kind !== "cardio");
       const hasCardio = exs.some((e) => e.kind === "cardio");
       const table = panel.createEl("table", { cls: "pa-fit-table" });
       const cols = [
         ...(this.workoutActive ? ["✓"] : []),
-        "Exercise",
-        ...(hasStrength ? [`Weight (${this.wUnit()})`, "Sets"] : []),
-        ...(hasCardio ? ["Distance (km)", "Duration (min)", "Pace"] : []),
-        "How-to", "",
+        tx("fitness.colExercise"),
+        ...(hasStrength ? [tx("fitness.colWeight", { unit: this.wUnit() }), tx("fitness.colSets")] : []),
+        ...(hasCardio ? [tx("fitness.colDistance"), tx("fitness.colDuration"), tx("fitness.pace")] : []),
+        tx("fitness.colHowTo"), "",
       ];
       const thead = table.createEl("thead").createEl("tr");
       cols.forEach((h) => thead.createEl("th", { text: h }));
@@ -557,22 +558,22 @@ export class FitnessModule {
 
     const actions = panel.createDiv({ cls: "pa-active-actions" });
     if (this.workoutActive) {
-      const finish = actions.createEl("button", { text: "✅ Finish workout", cls: "pa-btn" });
+      const finish = actions.createEl("button", { text: tx("fitness.finish"), cls: "pa-btn" });
       finish.onclick = () => this.finishWorkout(splitId, exs, panel);
     } else {
       const past = this.selectedDate && this.selectedDate !== todayLocal() ? this.selectedDate : null;
       if (past) {
         // No live timer makes sense for a past date, so the session duration needs a
         // plain input instead — this was previously hardcoded to 0 with no way to set it.
-        const durLabel = actions.createEl("label", { cls: "pa-past-dur-label", text: "Duration (min)" });
+        const durLabel = actions.createEl("label", { cls: "pa-past-dur-label", text: tx("fitness.colDuration") });
         const durInput = durLabel.createEl("input", { cls: "pa-fit-input pa-past-dur" });
         durInput.type = "number";
         durInput.value = String(this.pastDuration || 0);
         durInput.oninput = () => { this.pastDuration = parseFloat(durInput.value) || 0; };
-        const logPast = actions.createEl("button", { text: `✔ Log for ${past}`, cls: "pa-btn" });
+        const logPast = actions.createEl("button", { text: tx("fitness.logFor", { date: numericDate(new Date(past + "T00:00:00")) }), cls: "pa-btn" });
         logPast.onclick = () => this.logWorkoutForDate(splitId, exs, panel, past);
       } else {
-        const start = actions.createEl("button", { text: "▶ Start workout", cls: "pa-btn" });
+        const start = actions.createEl("button", { text: tx("fitness.start"), cls: "pa-btn" });
         start.onclick = async () => {
           await this.persistRowEdits(exs, panel); // keep edits before timing begins
           this.workoutActive = true;
@@ -581,12 +582,12 @@ export class FitnessModule {
           this.ctx.refresh();
         };
       }
-      const addEx = actions.createEl("button", { text: "+ exercise", cls: "pa-mini-btn" });
+      const addEx = actions.createEl("button", { text: tx("fitness.addExercise"), cls: "pa-mini-btn" });
       addEx.onclick = () => this.openExerciseModal(null);
-      const save = actions.createEl("button", { text: "💾 Save changes", cls: "pa-mini-btn" });
-      save.onclick = async () => { const n = await this.persistRowEdits(exs, panel); toast(n ? `💾 Saved (${n})` : "💾 Saved"); };
+      const save = actions.createEl("button", { text: tx("fitness.saveChanges"), cls: "pa-mini-btn" });
+      save.onclick = async () => { const n = await this.persistRowEdits(exs, panel); toast(n ? tx("fitness.savedCount", { n }) : tx("fitness.saved")); };
     }
-    const close = actions.createEl("button", { text: "Close", cls: "pa-mini-btn" });
+    const close = actions.createEl("button", { text: tx("common.close"), cls: "pa-mini-btn" });
     close.onclick = () => { this.endWorkout(); this.ctx.refresh(); };
   }
 
@@ -652,11 +653,11 @@ export class FitnessModule {
 
     const actionsTd = tr.createEl("td");
     const edit = actionsTd.createEl("button", { text: "✏️", cls: "pa-icon-btn" });
-    edit.setAttr("aria-label", "Edit exercise");
+    edit.setAttr("aria-label", tx("fitness.editExercise"));
     edit.onclick = () => this.openExerciseModal(ex);
     const del = actionsTd.createEl("button", { text: "🗑", cls: "pa-icon-btn" });
-    del.setAttr("aria-label", "Delete exercise");
-    del.onclick = () => new ConfirmModal(this.ctx.app, `Delete exercise "${ex.name}"?`, async () => {
+    del.setAttr("aria-label", tx("fitness.deleteExercise"));
+    del.onclick = () => new ConfirmModal(this.ctx.app, tx("fitness.deleteExerciseConfirm", { name: ex.name }), async () => {
       await this.ctx.store.deleteExercise(ex);
       this.ctx.refresh();
     }).open();
@@ -709,12 +710,12 @@ export class FitnessModule {
       }
       logged.push(entry);
     }
-    if (!logged.length) { toast(rejected ? "Enter a distance and duration greater than zero for checked cardio exercises." : "Check at least one exercise to log."); return; }
+    if (!logged.length) { toast(rejected ? tx("fitness.cardioNeedsValuesChecked") : tx("fitness.checkOne")); return; }
     await this.ctx.store.logWorkout(splitId, duration, logged);
     this.endWorkout();
     this.selectedDate = todayLocal(); // show the just-logged workout as a log at the bottom
     this.ctx.refresh();
-    toast(`💪 Workout logged (${logged.length} exercises, ${duration}min)${rejected ? `, ${rejected} skipped` : ""}`);
+    toast(`${tn("fitness.logged", logged.length, { min: duration })}${rejected ? tx("fitness.skippedSuffix", { n: rejected }) : ""}`);
   }
 
   /** Log the editor's workout (with current row weights/sets or distance/duration) to a
@@ -729,43 +730,43 @@ export class FitnessModule {
       if (!entry) { rejected++; continue; }
       logged.push(entry);
     }
-    if (!logged.length) { toast(rejected ? "Enter a distance and duration greater than zero for cardio exercises." : "This workout has no exercises to log."); return; }
+    if (!logged.length) { toast(rejected ? tx("fitness.cardioNeedsValues") : tx("fitness.nothingToLog")); return; }
     await this.ctx.store.logWorkout(splitId, this.pastDuration, logged, date);
     this.pastDuration = 0;
     this.endWorkout();
     this.selectedDate = date;
     this.ctx.refresh();
-    toast(`💪 ${splitId} logged for ${date}${rejected ? ` (${rejected} skipped)` : ""}`);
+    toast(`${tx("fitness.loggedFor", { id: splitId, date: numericDate(new Date(date + "T00:00:00")) })}${rejected ? tx("fitness.skippedParen", { n: rejected }) : ""}`);
   }
 
   // ---- Modals ----
   private openSplitRename(s: Split): void {
-    new FormModal(this.ctx.app, "Rename workout", [{ key: "name", label: "Workout name", type: "text", value: s.name }], async (v) => {
+    new FormModal(this.ctx.app, tx("fitness.renameWorkout"), [{ key: "name", label: tx("fitness.workoutName"), type: "text", value: s.name }], async (v) => {
       const name = (v.name || "").trim();
       if (!name) return;
       const splits = this.getSplits().map((x) => (x.id === s.id ? { ...x, name } : x));
       await this.ctx.store.saveSplits(splits);
       this.ctx.refresh();
-    }, "Save").open();
+    }, tx("common.save")).open();
   }
 
   private openExerciseModal(ex: Exercise | null): void {
     const splitOptions = this.getSplits().map((s) => ({ value: s.id, label: `${s.id} — ${s.name}` }));
     const fields: FieldSpec[] = [
-      { key: "name", label: "Name", type: "text", value: ex?.name || "" },
-      { key: "split", label: "Workout", type: "dropdown", options: splitOptions, value: ex?.split || (this.selectedSplit || "A") },
+      { key: "name", label: tx("fitness.name"), type: "text", value: ex?.name || "" },
+      { key: "split", label: tx("fitness.workout"), type: "dropdown", options: splitOptions, value: ex?.split || (this.selectedSplit || "A") },
       {
-        key: "kind", label: "Kind", type: "dropdown",
-        options: [{ value: "strength", label: "Strength" }, { value: "cardio", label: "Cardio" }],
+        key: "kind", label: tx("fitness.kind"), type: "dropdown",
+        options: [{ value: "strength", label: tx("fitness.strength") }, { value: "cardio", label: tx("fitness.cardio") }],
         value: ex?.kind || "strength",
       },
-      { key: "sets", label: "Sets x reps", type: "text", value: ex?.sets || "3x10", visibleWhen: (v) => v.kind !== "cardio" },
-      { key: "weight", label: `Weight (${this.wUnit()})`, type: "number", value: this.wShow(ex?.weight ?? 0), visibleWhen: (v) => v.kind !== "cardio" },
-      { key: "targetDistance", label: "Target distance (km)", type: "number", value: ex?.targetDistance ?? 0, visibleWhen: (v) => v.kind === "cardio" },
-      { key: "targetDuration", label: "Target duration (min)", type: "number", value: ex?.targetDuration ?? 0, visibleWhen: (v) => v.kind === "cardio" },
-      { key: "howto", label: "How-to", type: "textarea", value: ex?.howto || "" },
+      { key: "sets", label: tx("fitness.setsReps"), type: "text", value: ex?.sets || "3x10", visibleWhen: (v) => v.kind !== "cardio" },
+      { key: "weight", label: tx("fitness.colWeight", { unit: this.wUnit() }), type: "number", value: this.wShow(ex?.weight ?? 0), visibleWhen: (v) => v.kind !== "cardio" },
+      { key: "targetDistance", label: tx("fitness.targetDistance"), type: "number", value: ex?.targetDistance ?? 0, visibleWhen: (v) => v.kind === "cardio" },
+      { key: "targetDuration", label: tx("fitness.targetDuration"), type: "number", value: ex?.targetDuration ?? 0, visibleWhen: (v) => v.kind === "cardio" },
+      { key: "howto", label: tx("fitness.colHowTo"), type: "textarea", value: ex?.howto || "" },
     ];
-    new FormModal(this.ctx.app, ex ? "Edit exercise" : "New exercise", fields, async (v) => {
+    new FormModal(this.ctx.app, ex ? tx("fitness.editExercise") : tx("fitness.newExercise"), fields, async (v) => {
       const name = (v.name || "").trim();
       if (!name) return;
       const kind: ExerciseKind = v.kind === "cardio" ? "cardio" : "strength";
@@ -777,8 +778,8 @@ export class FitnessModule {
         // preserve metadata not edited here
         muscle: ex?.muscle || "", type: ex?.type || "machine",
       }, ex?.name);
-      if (!ok) { toast(`An exercise named "${name}" already exists.`); return; }
+      if (!ok) { toast(tx("fitness.exerciseExists", { name })); return; }
       this.ctx.refresh();
-    }, ex ? "Save" : "Create").open();
+    }, ex ? tx("common.save") : tx("common.create")).open();
   }
 }

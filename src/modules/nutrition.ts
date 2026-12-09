@@ -1,3 +1,4 @@
+import { t, tn, TextKey } from "../i18n";
 import { PAContext } from "../context";
 import { Meal, MealItem, MealLog, PAConfig } from "../types";
 import { ConfirmModal, FormModal, toast, appendSidebarBtn } from "../ui";
@@ -18,13 +19,24 @@ const SLOTS = [
   { id: "snacks", name: "Snacks", emoji: "🍎" },
 ];
 
+/**
+ * A meal's name on screen. The fixed slots keep their English name in the notes (data that other screens and older
+ * versions read) and show it in the texts' language; any other meal shows its own name.
+ */
+function mealLabel(m: { id: string; name: string }): string {
+  return SLOTS.some((s) => s.id === m.id) ? t(`nutrition.slot.${m.id}` as TextKey) : m.name;
+}
+
+/** Short weekday name (0 = Sunday) in the texts' language: "Sun" in English. 2 Jan 2000 was a Sunday. */
+const weekdayShort = (dow: number): string => wordsDate(new Date(2000, 0, 2 + dow), { weekday: "short" });
+
 /** Renders the Nutrition page, mirroring the Fitness UX (fixed plans + inline editor). */
 /**
  * The water stat on Nutrition, with two decimals like the Home Hydration card and the reminders: 250 ml reads
  * "0,25L" of "2,50L", not "0,3L" of "2,5L" (momentum-life-app#73).
  */
 export function waterStat(todayLiters: number, goalLiters: number): { label: string; value: string } {
-  return { label: `💧 WATER /${fmtDecimal(goalLiters, 2)}L`, value: `${fmtDecimal(todayLiters, 2)}L` };
+  return { label: t("nutrition.statWater", { goal: fmtDecimal(goalLiters, 2) }), value: `${fmtDecimal(todayLiters, 2)}L` };
 }
 
 export class NutritionModule {
@@ -85,12 +97,11 @@ export class NutritionModule {
   private renderHeader(root: HTMLElement, calByDay: Map<string, number>, today: string): void {
     const head = root.createDiv({ cls: "pa-ht-header" });
     const left = head.createDiv();
-    left.createDiv({ text: "🥗 Nutrition", cls: "pa-h1" });
-    left.createDiv({ text: "Daily food tracking", cls: "pa-muted" });
+    left.createDiv({ text: t("nutrition.title"), cls: "pa-h1" });
+    left.createDiv({ text: t("nutrition.subtitle"), cls: "pa-muted" });
     appendSidebarBtn(left, this.ctx.openSidePanel);
 
     const rings = head.createDiv({ cls: "pa-ht-rings" });
-    const dayN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const base = new Date(today + "T00:00:00");
     for (let i = 2; i >= 0; i--) {
       const dt = new Date(base);
@@ -101,7 +112,7 @@ export class NutritionModule {
       const pct = goal.kcal ? Math.round((cal / goal.kcal) * 100) : 0;
       const status = dayStatus(goal, cal);
       const color = status === "none" ? STATUS_COLOR.under : STATUS_COLOR[status];
-      const label = i === 0 ? `Today · ${fmtNumber(cal)} cal` : `${dayN[dt.getDay()]} ${dt.getDate()} · ${fmtNumber(cal)} cal`;
+      const label = i === 0 ? `${t("common.today")} · ${fmtNumber(cal)} cal` : `${weekdayShort(dt.getDay())} ${dt.getDate()} · ${fmtNumber(cal)} cal`;
       drawRing(rings, pct, color, label, 58);
     }
   }
@@ -110,20 +121,20 @@ export class NutritionModule {
   private renderAddFood(root: HTMLElement, meals: Meal[]): void {
     const panel = root.createDiv({ cls: "pa-panel pa-addfood" });
     const head = panel.createDiv({ cls: "pa-section-head" });
-    head.createEl("h4", { text: "🔎 Add a food — pick the meal, then add to the plan or just to today", cls: "pa-panel-title" });
+    head.createEl("h4", { text: t("nutrition.addFood"), cls: "pa-panel-title" });
     const water = head.createEl("button", { text: "💧 +250ml", cls: "pa-mini-btn" });
     water.onclick = async () => { await this.ctx.store.addWater(todayLocal(), 0.25); this.ctx.refresh(); toast("💧 +250ml"); };
 
     const row = panel.createDiv({ cls: "pa-addfood-row" });
-    const nameInput = row.createEl("input", { cls: "pa-addfood-name", placeholder: "Food name…" });
+    const nameInput = row.createEl("input", { cls: "pa-addfood-name", placeholder: t("nutrition.foodNamePlaceholder") });
     nameInput.value = this.addForm.name;
     nameInput.oninput = () => { this.addForm.name = nameInput.value; this.clearFoodBasis(); };
 
     const qty = row.createEl("input", { cls: "pa-fit-input" });
-    qty.type = "number"; qty.value = this.addForm.qty; qty.title = "Qty (g)";
+    qty.type = "number"; qty.value = this.addForm.qty; qty.title = t("nutrition.qtyTitle");
 
     const cal = row.createEl("input", { cls: "pa-fit-input" });
-    cal.type = "number"; cal.placeholder = "Cal"; cal.value = this.addForm.cal;
+    cal.type = "number"; cal.placeholder = t("nutrition.calPlaceholder"); cal.value = this.addForm.cal;
     cal.oninput = () => (this.addForm.cal = cal.value);
 
     // Recompute calories from the per-100g basis when a product was picked.
@@ -137,28 +148,28 @@ export class NutritionModule {
     };
 
     const mealSel = row.createEl("select", { cls: "pa-select" });
-    SLOTS.forEach((s) => { const o = mealSel.createEl("option", { text: s.name, value: s.id }); if (s.id === this.addForm.meal) o.selected = true; });
+    SLOTS.forEach((s) => { const o = mealSel.createEl("option", { text: mealLabel(s), value: s.id }); if (s.id === this.addForm.meal) o.selected = true; });
     mealSel.onchange = () => (this.addForm.meal = mealSel.value);
 
     // Open Food Facts search button + results panel.
-    const searchBtn = row.createEl("button", { text: "🔎 Search", cls: "pa-mini-btn" });
+    const searchBtn = row.createEl("button", { text: t("nutrition.search"), cls: "pa-mini-btn" });
     const results = panel.createDiv({ cls: "pa-food-results" });
     results.hide();
 
     const doSearch = async () => {
       const q = this.addForm.name.trim();
-      if (!q) { toast("Type a food name to search."); return; }
+      if (!q) { toast(t("nutrition.typeToSearch")); return; }
       results.empty(); results.show();
-      results.createDiv({ cls: "pa-muted", text: `Searching “${q}” on Open Food Facts…` });
+      results.createDiv({ cls: "pa-muted", text: t("nutrition.searching", { query: q }) });
       searchBtn.disabled = true;
       try {
         const found = await searchFoods(q, 20);
         results.empty();
-        if (!found.length) { results.createDiv({ cls: "pa-muted", text: "No results found." }); return; }
+        if (!found.length) { results.createDiv({ cls: "pa-muted", text: t("nutrition.noResults") }); return; }
         found.forEach((f) => this.renderFoodResult(results, f, nameInput, qty, cal));
       } catch (e) {
         results.empty();
-        results.createDiv({ cls: "pa-muted", text: "Search failed (check your connection). You can still enter the food manually." });
+        results.createDiv({ cls: "pa-muted", text: t("nutrition.searchFailed") });
         console.error("Open Food Facts search error", e);
       } finally {
         searchBtn.disabled = false;
@@ -169,7 +180,7 @@ export class NutritionModule {
 
     const buildItem = (): MealItem | null => {
       const name = this.addForm.name.trim();
-      if (!name) { toast("Enter a food name."); return null; }
+      if (!name) { toast(t("nutrition.enterFoodName")); return null; }
       const q = parseFloat(this.addForm.qty) || 0;
       const item: MealItem = { name, qty: q, unit: "g", cal: parseInt(this.addForm.cal) || 0 };
       if (this.addForm.protein100 > 0) item.protein = Math.round((this.addForm.protein100 * q) / 100 * 10) / 10;
@@ -182,7 +193,7 @@ export class NutritionModule {
     const today = todayLocal();
     const targetDate = this.selectedDate && this.selectedDate !== today ? this.selectedDate : today;
     const isPast = targetDate !== today;
-    const toDay = row.createEl("button", { text: isPast ? `+ add to ${targetDate}` : "+ add to today", cls: "pa-btn" });
+    const toDay = row.createEl("button", { text: isPast ? t("nutrition.addToDate", { date: targetDate }) : t("nutrition.addToToday"), cls: "pa-btn" });
     toDay.onclick = async () => {
       const item = buildItem();
       if (!item) return;
@@ -190,9 +201,9 @@ export class NutritionModule {
       this.resetAddForm();
       this.selectedDate = targetDate;
       this.ctx.refresh();
-      toast(`Logged ${item.name} to ${targetMeal().name}${isPast ? ` (${targetDate})` : ""}`);
+      toast(`${t("nutrition.loggedTo", { food: item.name, meal: mealLabel(targetMeal()) })}${isPast ? ` (${targetDate})` : ""}`);
     };
-    const toPlan = row.createEl("button", { text: "+ add to plan", cls: "pa-mini-btn" });
+    const toPlan = row.createEl("button", { text: t("nutrition.addToPlan"), cls: "pa-mini-btn" });
     toPlan.onclick = async () => {
       const item = buildItem();
       if (!item) return;
@@ -200,7 +211,7 @@ export class NutritionModule {
       await this.ctx.store.saveMeal({ id: meal.id, name: meal.name, emoji: meal.emoji, items: [...meal.items, item] });
       this.resetAddForm();
       this.ctx.refresh();
-      toast(`Added ${item.name} to ${meal.name} plan`);
+      toast(t("nutrition.addedToPlan", { food: item.name, meal: mealLabel(meal) }));
     };
   }
 
@@ -226,7 +237,7 @@ export class NutritionModule {
       cal.value = this.addForm.cal;
       qty.value = this.addForm.qty;
       parent.empty(); parent.hide();
-      toast(`Selected ${f.name} — ${fmtNumber(Number(this.addForm.cal) || 0)} cal for ${fmtUpTo(q, 1)}g`);
+      toast(t("nutrition.selectedFood", { food: f.name, cal: fmtNumber(Number(this.addForm.cal) || 0), qty: fmtUpTo(q, 1) }));
     };
   }
 
@@ -248,7 +259,7 @@ export class NutritionModule {
   private renderMealPlans(root: HTMLElement, meals: Meal[]): void {
     const panel = root.createDiv({ cls: "pa-panel" });
     const head = panel.createDiv({ cls: "pa-section-head" });
-    head.createEl("h3", { text: "🍽️ meal plan — 4 fixed slots · tap a card to edit", cls: "pa-panel-title" });
+    head.createEl("h3", { text: t("nutrition.mealPlanTitle"), cls: "pa-panel-title" });
     const water = head.createEl("button", { text: "💧 +250ml", cls: "pa-mini-btn" });
     water.onclick = async () => { await this.ctx.store.addWater(todayLocal(), 0.25); this.ctx.refresh(); toast("💧 +250ml"); };
 
@@ -256,9 +267,9 @@ export class NutritionModule {
     meals.forEach((m) => {
       const card = grid.createDiv({ cls: "pa-plan-card pa-clickable" + (this.selectedMeal === m.id ? " on" : "") });
       card.onclick = () => { this.selectedMeal = this.selectedMeal === m.id ? null : m.id; this.ctx.refresh(); };
-      card.createDiv({ text: `${m.emoji || ""} ${m.name} (${fmtNumber(m.totalCal)} cal)`.trim(), cls: "pa-plan-title" });
+      card.createDiv({ text: `${m.emoji || ""} ${mealLabel(m)} (${fmtNumber(m.totalCal)} cal)`.trim(), cls: "pa-plan-title" });
       const listEl = card.createDiv({ cls: "pa-plan-list" });
-      if (!m.items.length) listEl.createDiv({ cls: "pa-muted", text: "No items" });
+      if (!m.items.length) listEl.createDiv({ cls: "pa-muted", text: t("nutrition.noItems") });
       else m.items.forEach((it) => listEl.createDiv({ cls: "pa-plan-ex", text: `${it.name} — ${it.qty} ${it.unit}` }));
     });
   }
@@ -269,12 +280,12 @@ export class NutritionModule {
     if (!meal) return;
     const panel = root.createDiv({ cls: "pa-panel pa-active" });
     const top = panel.createDiv({ cls: "pa-active-top" });
-    top.createEl("h3", { text: `${meal.emoji || ""} ${meal.name}`.trim(), cls: "pa-panel-title" });
+    top.createEl("h3", { text: `${meal.emoji || ""} ${mealLabel(meal)}`.trim(), cls: "pa-panel-title" });
     const totalEl = top.createSpan({ cls: "pa-muted" });
 
     const table = panel.createEl("table", { cls: "pa-fit-table" });
     const thr = table.createEl("thead").createEl("tr");
-    ["✓", "Food", "Qty", "Unit", "Calories", ""].forEach((h) => thr.createEl("th", { text: h }));
+    ["✓", t("nutrition.colFood"), t("nutrition.colQty"), t("nutrition.colUnit"), t("nutrition.calories"), ""].forEach((h) => thr.createEl("th", { text: h }));
     const tbody = table.createEl("tbody");
 
     const recalc = () => {
@@ -284,11 +295,11 @@ export class NutritionModule {
         const calIn = tr.querySelector("input.pa-it-cal") as HTMLInputElement;
         if (chk?.checked) sum += parseInt(calIn.value) || 0;
       });
-      totalEl.setText(`Estimated total: ${fmtNumber(sum)} cal`);
+      totalEl.setText(t("nutrition.estimatedTotal", { cal: fmtNumber(sum) }));
     };
 
     if (!meal.items.length) {
-      panel.createEl("p", { cls: "pa-muted", text: "No items in this plan yet. Add a food below." });
+      panel.createEl("p", { cls: "pa-muted", text: t("nutrition.planEmpty") });
     } else {
       meal.items.forEach((it, idx) => {
         const tr = tbody.createEl("tr");
@@ -311,19 +322,19 @@ export class NutritionModule {
     // Confirm to the currently selected day (falls back to today when nothing is selected),
     // matching the "add a food" bar's behavior of targeting the open calendar day.
     const targetDate = this.selectedDate || todayLocal();
-    const confirm = actions.createEl("button", { text: targetDate === todayLocal() ? "✓ confirm meal" : `✓ confirm meal for ${targetDate}`, cls: "pa-btn" });
+    const confirm = actions.createEl("button", { text: targetDate === todayLocal() ? t("nutrition.confirmMeal") : t("nutrition.confirmMealFor", { date: targetDate }), cls: "pa-btn" });
     confirm.onclick = async () => {
       const eaten = this.readRows(tbody, meal, true);
-      if (!eaten.length) { toast("Check at least one item."); return; }
+      if (!eaten.length) { toast(t("nutrition.checkOne")); return; }
       await this.ctx.store.logMeal(meal, eaten, targetDate);
       this.selectedMeal = null;
       this.selectedDate = targetDate; // show the log at the bottom
       this.ctx.refresh();
-      toast(`✓ ${meal.name} confirmed${targetDate !== todayLocal() ? ` (${targetDate})` : ""}`);
+      toast(`${t("nutrition.mealConfirmed", { meal: mealLabel(meal) })}${targetDate !== todayLocal() ? ` (${targetDate})` : ""}`);
     };
-    const save = actions.createEl("button", { text: "💾 Save plan", cls: "pa-mini-btn" });
-    save.onclick = async () => { await this.ctx.store.saveMeal({ id: meal.id, name: meal.name, emoji: meal.emoji, items: this.readRows(tbody, meal, false) }); this.ctx.refresh(); toast("💾 Plan saved"); };
-    const close = actions.createEl("button", { text: "Close", cls: "pa-mini-btn" });
+    const save = actions.createEl("button", { text: t("nutrition.savePlan"), cls: "pa-mini-btn" });
+    save.onclick = async () => { await this.ctx.store.saveMeal({ id: meal.id, name: meal.name, emoji: meal.emoji, items: this.readRows(tbody, meal, false) }); this.ctx.refresh(); toast(t("nutrition.planSaved")); };
+    const close = actions.createEl("button", { text: t("common.close"), cls: "pa-mini-btn" });
     close.onclick = () => { this.selectedMeal = null; this.ctx.refresh(); };
   }
 
@@ -359,14 +370,14 @@ export class NutritionModule {
       if (color) v.style.color = color;
       c.createDiv({ text: label, cls: "pa-stat-label" });
     };
-    stat("🥗 CALORIES TODAY", fmtNumber(consumed));
+    stat(t("nutrition.statCaloriesToday"), fmtNumber(consumed));
     const phase = phaseInfo(goalOn(cfg, today).phase);
-    stat(phase ? `🎯 GOAL · ${phase.label.toUpperCase()}` : "🎯 DAILY GOAL", fmtNumber(cfg.calorieTarget), "var(--text-accent)");
+    stat(phase ? t("nutrition.statGoalPhase", { phase: phase.label.toUpperCase() }) : t("nutrition.statDailyGoal"), fmtNumber(cfg.calorieTarget), "var(--text-accent)");
     const goalStat = row.lastElementChild as HTMLElement;
     goalStat.addClass("pa-clickable");
-    goalStat.setAttr("aria-label", "Change the calorie goal");
+    goalStat.setAttr("aria-label", t("nutrition.changeGoalAria"));
     goalStat.onclick = () => this.openGoalModal(today);
-    stat("➖ REMAINING", fmtNumber(remaining), remaining >= 0 ? "#16a34a" : "#ef4444");
+    stat(t("nutrition.statRemaining"), fmtNumber(remaining), remaining >= 0 ? "#16a34a" : "#ef4444");
     const ws = waterStat(waterToday, cfg.waterTarget);
     stat(ws.label, ws.value, "#3b82f6");
   }
@@ -375,7 +386,7 @@ export class NutritionModule {
   private renderCalendar(root: HTMLElement, calByDay: Map<string, number>): void {
     const cfg = this.ctx.config;
     const card = root.createDiv({ cls: "pa-panel" });
-    card.createEl("h3", { text: "📅 Meal calendar", cls: "pa-panel-title" });
+    card.createEl("h3", { text: t("nutrition.calendar"), cls: "pa-panel-title" });
     const header = card.createDiv({ cls: "pa-cal-head" });
     const prev = header.createEl("button", { text: "←", cls: "pa-icon-btn" });
     header.createSpan({ text: wordsDate(new Date(this.calYear, this.calMonth, 1), { month: "long", year: "numeric" }), cls: "pa-cal-title" });
@@ -384,7 +395,7 @@ export class NutritionModule {
     next.onclick = () => { this.calMonth++; if (this.calMonth > 11) { this.calMonth = 0; this.calYear++; } this.ctx.refresh(); };
 
     const dow = card.createDiv({ cls: "pa-cal-dow-row" });
-    ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach((d) => dow.createDiv({ text: d, cls: "pa-cal-dow" }));
+    for (let d = 0; d < 7; d++) dow.createDiv({ text: weekdayShort(d), cls: "pa-cal-dow" });
     const days = card.createDiv({ cls: "pa-cal-grid pa-cal-days" });
     const firstDow = new Date(this.calYear, this.calMonth, 1).getDay();
     const daysInMonth = new Date(this.calYear, this.calMonth + 1, 0).getDate();
@@ -418,7 +429,7 @@ export class NutritionModule {
   // ---- Calories last 7 days ----
   private renderTrend(root: HTMLElement, calByDay: Map<string, number>, today: string): void {
     const card = root.createDiv({ cls: "pa-panel" });
-    card.createEl("h3", { text: "📈 Calories last 7 days", cls: "pa-panel-title" });
+    card.createEl("h3", { text: t("nutrition.trend"), cls: "pa-panel-title" });
     const labels: string[] = [];
     const values: number[] = [];
     const goals: number[] = [];
@@ -431,21 +442,21 @@ export class NutritionModule {
       goals.push(goalOn(this.ctx.config, ds).kcal);
     }
     // The goal line steps where a new goal started.
-    drawLineChart(card, labels, [{ name: "Calories", color: "#f59e0b", values }], { goal: goals, height: 220 });
+    drawLineChart(card, labels, [{ name: t("nutrition.calories"), color: "#f59e0b", values }], { goal: goals, height: 220 });
   }
 
   // ---- First goal: asked the first time Nutrition opens, until set or "Not now" ----
   private renderGoalSetup(root: HTMLElement, today: string): void {
     const cfg = this.ctx.config;
     const panel = root.createDiv({ cls: "pa-panel pa-goal-setup" });
-    panel.createEl("h3", { text: "🎯 Set your calorie goal", cls: "pa-panel-title" });
+    panel.createEl("h3", { text: t("nutrition.setGoalTitle"), cls: "pa-panel-title" });
     panel.createEl("p", {
       cls: "pa-muted",
-      text: "Pick the phase you are in and your daily goal. Each day is judged by the goal it had, so a new goal later never rewrites the past.",
+      text: t("nutrition.setGoalIntro"),
     });
     const row = panel.createDiv({ cls: "pa-goal-row" });
     const phaseSel = row.createEl("select", { cls: "pa-select" });
-    phaseSel.setAttr("aria-label", "Phase");
+    phaseSel.setAttr("aria-label", t("nutrition.phase"));
     PHASES.forEach((p) => phaseSel.createEl("option", { value: p.id, text: `${p.emoji} ${p.label}` }));
     phaseSel.value = "maintain";
     const num = (label: string, value: number, unit: string): HTMLInputElement => {
@@ -458,28 +469,28 @@ export class NutritionModule {
       wrap.createSpan({ text: unit, cls: "pa-muted" });
       return input;
     };
-    const kcal = num("Calories", cfg.calorieTarget, "kcal");
-    const protein = num("Protein", cfg.proteinTarget, "g");
-    const carbs = num("Carbs", cfg.carbsTarget, "g");
+    const kcal = num(t("nutrition.calories"), cfg.calorieTarget, "kcal");
+    const protein = num(t("nutrition.protein"), cfg.proteinTarget, "g");
+    const carbs = num(t("nutrition.carbs"), cfg.carbsTarget, "g");
     const rule = panel.createDiv({ cls: "pa-muted pa-goal-rule" });
-    const showRule = () => rule.setText(`A day counts as on target at ${phaseInfo(phaseSel.value as GoalPhase)?.rule}.`);
+    const showRule = () => rule.setText(t("nutrition.ruleLine", { rule: phaseInfo(phaseSel.value as GoalPhase)?.rule ?? "" }));
     phaseSel.onchange = showRule;
     showRule();
     const burn = averageBurn(this.ctx.store.loadHealthDays(), today);
-    if (burn) panel.createDiv({ cls: "pa-muted", text: `For reference: you burned about ${fmtNumber(burn)} kcal a day over the last 14 days (Health).` });
+    if (burn) panel.createDiv({ cls: "pa-muted", text: t("nutrition.burnReference", { kcal: fmtNumber(burn) }) });
 
     const actions = panel.createDiv({ cls: "pa-active-actions" });
-    const save = actions.createEl("button", { text: "Save goal", cls: "pa-btn" });
+    const save = actions.createEl("button", { text: t("nutrition.saveGoal"), cls: "pa-btn" });
     save.onclick = async () => {
       const input: GoalInput = { phase: phaseSel.value as GoalPhase, kcal: parseFloat(kcal.value) || 0, protein: parseFloat(protein.value) || 0, carbs: parseFloat(carbs.value) || 0 };
-      if (!(input.kcal > 0)) { toast("Enter your daily calories."); return; }
+      if (!(input.kcal > 0)) { toast(t("nutrition.enterDailyCalories")); return; }
       await this.saveGoal((c) => startGoal(c, today, input, today));
-      toast("🎯 Goal saved");
+      toast(t("nutrition.goalSaved"));
     };
-    const later = actions.createEl("button", { text: "Not now", cls: "pa-mini-btn" });
+    const later = actions.createEl("button", { text: t("nutrition.notNow"), cls: "pa-mini-btn" });
     later.onclick = async () => {
       await this.saveGoal((c) => { c.goalPromptDismissed = true; return c; });
-      toast("You can set it any time in “🎯 Calorie goal”.");
+      toast(t("nutrition.setLater", { where: t("nutrition.calorieGoal") }));
     };
   }
 
@@ -488,8 +499,8 @@ export class NutritionModule {
     const cfg = this.ctx.config;
     const panel = root.createDiv({ cls: "pa-panel pa-goal" });
     const head = panel.createDiv({ cls: "pa-section-head" });
-    head.createEl("h3", { text: "🎯 Calorie goal", cls: "pa-panel-title" });
-    const change = head.createEl("button", { text: hasChosenGoal(cfg) ? "Change goal" : "Set goal", cls: "pa-mini-btn" });
+    head.createEl("h3", { text: t("nutrition.calorieGoal"), cls: "pa-panel-title" });
+    const change = head.createEl("button", { text: hasChosenGoal(cfg) ? t("nutrition.changeGoal") : t("nutrition.setGoal"), cls: "pa-mini-btn" });
     change.onclick = () => this.openGoalModal(today);
 
     const periods = goalPeriods(cfg);
@@ -499,12 +510,12 @@ export class NutritionModule {
       const parts = [`${fmtNumber(p.kcal)} kcal`];
       if (p.protein) parts.push(`P ${fmtNumber(p.protein)} g`);
       if (p.carbs) parts.push(`C ${fmtNumber(p.carbs)} g`);
-      return `${info ? `${info.emoji} ${info.label}` : "No phase"} · ${parts.join(" · ")}`;
+      return `${info ? `${info.emoji} ${info.label}` : t("nutrition.noPhase")} · ${parts.join(" · ")}`;
     };
-    const since = (p: (typeof periods)[number]) => (p.from === SINCE_ALWAYS ? "" : ` since ${numericDate(p.from + "T00:00:00")}`);
+    const since = (p: (typeof periods)[number]) => (p.from === SINCE_ALWAYS ? "" : ` ${t("nutrition.since", { date: numericDate(p.from + "T00:00:00") })}`);
     panel.createDiv({ cls: "pa-goal-now", text: `${line(cur)}${since(cur)}` });
     const info = phaseInfo(cur.phase);
-    panel.createDiv({ cls: "pa-muted", text: info ? `On target at ${info.rule}.` : "On target when the day stays at or under the goal. Pick a phase to judge days by it." });
+    panel.createDiv({ cls: "pa-muted", text: info ? t("nutrition.onTargetAt", { rule: info.rule }) : t("nutrition.onTargetLegacy") });
 
     // By start day, not identity: with no goal saved yet goalPeriods() builds a fresh period on every call, so
     // comparing objects listed today's goal again as "Before".
@@ -512,7 +523,7 @@ export class NutritionModule {
     if (!past.length) return;
     const list = panel.createEl("ul", { cls: "pa-goal-history" });
     past.forEach((p) => {
-      const when = p.from === SINCE_ALWAYS ? "Before" : `From ${numericDate(p.from + "T00:00:00")}`;
+      const when = p.from === SINCE_ALWAYS ? t("nutrition.before") : t("nutrition.fromDate", { date: numericDate(p.from + "T00:00:00") });
       list.createEl("li", { text: `${when}: ${line(p)}` });
     });
   }
@@ -524,22 +535,22 @@ export class NutritionModule {
     const chosen = hasChosenGoal(cfg);
     const fields = [
       ...(chosen ? [{
-        key: "mode", label: "Change", type: "dropdown" as const, value: "new",
+        key: "mode", label: t("nutrition.change"), type: "dropdown" as const, value: "new",
         // Short options: a long one squeezes the label to nothing in the phone's modal.
-        options: [{ value: "new", label: "New goal" }, { value: "fix", label: "Fix a typo" }],
+        options: [{ value: "new", label: t("nutrition.newGoal") }, { value: "fix", label: t("nutrition.fixTypo") }],
       }] : []),
-      { key: "from", label: "Starts on", type: "date" as const, value: today, visibleWhen: (v: Record<string, string>) => v.mode !== "fix" },
-      { key: "phase", label: "Phase", type: "dropdown" as const, value: cur.phase ?? "maintain", options: PHASES.map((p) => ({ value: p.id, label: `${p.emoji} ${p.label}` })) },
-      { key: "kcal", label: "Calories (kcal)", type: "number" as const, value: cur.kcal || "" },
-      { key: "protein", label: "Protein (g)", type: "number" as const, value: cur.protein || "" },
-      { key: "carbs", label: "Carbs (g)", type: "number" as const, value: cur.carbs || "" },
+      { key: "from", label: t("nutrition.startsOn"), type: "date" as const, value: today, visibleWhen: (v: Record<string, string>) => v.mode !== "fix" },
+      { key: "phase", label: t("nutrition.phase"), type: "dropdown" as const, value: cur.phase ?? "maintain", options: PHASES.map((p) => ({ value: p.id, label: `${p.emoji} ${p.label}` })) },
+      { key: "kcal", label: t("nutrition.caloriesKcal"), type: "number" as const, value: cur.kcal || "" },
+      { key: "protein", label: t("nutrition.proteinG"), type: "number" as const, value: cur.protein || "" },
+      { key: "carbs", label: t("nutrition.carbsG"), type: "number" as const, value: cur.carbs || "" },
     ];
-    new FormModal(this.ctx.app, "🎯 Calorie goal", fields, async (v) => {
+    new FormModal(this.ctx.app, t("nutrition.calorieGoal"), fields, async (v) => {
       const input: GoalInput = { phase: isPhase(v.phase) ? v.phase : undefined, kcal: parseFloat(v.kcal) || 0, protein: parseFloat(v.protein) || 0, carbs: parseFloat(v.carbs) || 0 };
-      if (!(input.kcal > 0)) { toast("Enter your daily calories."); return; }
+      if (!(input.kcal > 0)) { toast(t("nutrition.enterDailyCalories")); return; }
       const from = /^\d{4}-\d{2}-\d{2}$/.test(v.from) ? v.from : today;
       await this.saveGoal((c) => (v.mode === "fix" ? correctGoal(c, input, today) : startGoal(c, from, input, today)));
-      toast(v.mode === "fix" ? "🎯 Goal fixed" : `🎯 New goal from ${numericDate(from + "T00:00:00")}`);
+      toast(v.mode === "fix" ? t("nutrition.goalFixed") : t("nutrition.newGoalFrom", { date: numericDate(from + "T00:00:00") }));
     }).open();
   }
 
@@ -561,31 +572,31 @@ export class NutritionModule {
     const headActions = top.createDiv({ cls: "pa-active-actions" });
     if (dayLogs.length) {
       const delDay = headActions.createEl("button", { text: "🗑", cls: "pa-icon-btn" });
-      delDay.setAttr("aria-label", "Delete this day's meal logs");
-      delDay.onclick = () => new ConfirmModal(this.ctx.app, `Delete all ${dayLogs.length} meal log${dayLogs.length === 1 ? "" : "s"} for ${ds}?`, async () => {
+      delDay.setAttr("aria-label", t("nutrition.deleteDayAria"));
+      delDay.onclick = () => new ConfirmModal(this.ctx.app, tn("nutrition.deleteDayConfirm", dayLogs.length, { date: ds }), async () => {
         for (const l of dayLogs) await this.ctx.store.deleteMealLog(l);
         this.selectedDate = null;
         this.ctx.refresh();
       }).open();
     }
     const close = headActions.createEl("button", { text: "✕", cls: "pa-icon-btn" });
-    close.setAttr("aria-label", "Close");
+    close.setAttr("aria-label", t("common.close"));
     close.onclick = () => { this.selectedDate = null; this.ctx.refresh(); };
 
-    if (!dayLogs.length) { panel.createEl("p", { cls: "pa-muted", text: "No meals logged this day. Use the \u201cadd a food\u201d bar above to log food for this date." }); return; }
+    if (!dayLogs.length) { panel.createEl("p", { cls: "pa-muted", text: t("nutrition.noMealsDay") }); return; }
     dayLogs.forEach((l) => {
       const meal = meals.find((m) => m.id === l.mealId);
       const card = panel.createDiv({ cls: "pa-card" });
       const tr = card.createDiv({ cls: "pa-card-title-row" });
-      tr.createEl("strong", { text: meal ? `${meal.emoji || ""} ${meal.name}` : l.mealId || "Meal" });
+      tr.createEl("strong", { text: meal ? `${meal.emoji || ""} ${mealLabel(meal)}` : l.mealId || t("nutrition.meal") });
       const del = tr.createEl("button", { text: "🗑", cls: "pa-icon-btn" });
-      del.setAttr("aria-label", "Delete this meal log");
-      del.onclick = () => new ConfirmModal(this.ctx.app, `Delete this ${meal ? meal.name : "meal"} log (${fmtNumber(l.totalCal)} cal)?`, async () => {
+      del.setAttr("aria-label", t("nutrition.deleteLogAria"));
+      del.onclick = () => new ConfirmModal(this.ctx.app, t("nutrition.deleteLogConfirm", { meal: meal ? mealLabel(meal) : t("nutrition.mealLower"), cal: fmtNumber(l.totalCal) }), async () => {
         await this.ctx.store.deleteMealLog(l);
         this.ctx.refresh();
       }).open();
       l.items.forEach((it) => card.createDiv({ cls: "pa-muted", text: `${it.name} — ${fmtUpTo(it.qty, 1)}${it.unit} (${fmtNumber(it.cal)} cal)` }));
-      card.createDiv({ cls: "pa-macro-total", text: `Total: ${fmtNumber(l.totalCal)} cal` });
+      card.createDiv({ cls: "pa-macro-total", text: t("nutrition.total", { cal: fmtNumber(l.totalCal) }) });
     });
   }
 }

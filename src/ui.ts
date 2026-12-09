@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { App, Modal, Notice, Setting, Menu, SuggestModal } from "obsidian";
 
 export function toast(msg: string): void {
@@ -17,7 +18,7 @@ export interface MenuAction {
  * next to the real buttons instead of competing with them.
  */
 export function appendSidebarBtn(parent: HTMLElement, openSidePanel: () => void): void {
-  const btn = parent.createEl("button", { text: "⇥ open in sidebar", cls: "pa-link-btn pa-side-open" });
+  const btn = parent.createEl("button", { text: t("common.openInSidebar"), cls: "pa-link-btn pa-side-open" });
   btn.onclick = openSidePanel;
 }
 
@@ -46,7 +47,7 @@ export function openExternal(url: string): void {
   if (/^https?:\/\//i.test(u)) {
     window.open(u, "_blank", "noopener,noreferrer");
   } else {
-    new Notice("Only HTTP(s) links can be opened.");
+    new Notice(t("common.onlyHttpLinks"));
   }
 }
 
@@ -119,7 +120,7 @@ export class FormModal extends Modal {
     title: string,
     fields: FieldSpec[],
     onSubmit: (values: Record<string, string>) => void | Promise<void>,
-    submitLabel = "Save"
+    submitLabel = t("common.save")
   ) {
     super(app);
     this.title = title;
@@ -184,7 +185,7 @@ export class FormModal extends Modal {
           const setPop = (open: boolean) => { popOpen = open; if (open) pop.show(); else pop.hide(); };
           setPop(false);
           const search = pop.createEl("input", { cls: "pa-emoji-search" });
-          search.placeholder = "Search emoji…";
+          search.placeholder = t("common.searchEmoji");
           const grid = pop.createDiv({ cls: "pa-emoji-grid" });
           const renderGrid = (q: string) => {
             grid.empty();
@@ -213,7 +214,7 @@ export class FormModal extends Modal {
     this.refreshVisibility();
 
     new Setting(contentEl)
-      .addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
+      .addButton((b) => b.setButtonText(t("common.cancel")).onClick(() => this.close()))
       .addButton((b) =>
         b.setButtonText(this.submitLabel).setCta().onClick(() => {
           void this.onSubmit(this.values);
@@ -314,7 +315,7 @@ export class StepsModal extends Modal {
       const p = this.opts.primary;
       row.addButton((b) => b.setButtonText(p.label).setCta().onClick(() => { this.close(); p.onClick(); }));
     }
-    row.addButton((b) => b.setButtonText("Close").onClick(() => this.close()));
+    row.addButton((b) => b.setButtonText(t("common.close")).onClick(() => this.close()));
   }
 
   onClose(): void { this.contentEl.empty(); }
@@ -336,9 +337,9 @@ export class ConfirmModal extends Modal {
     contentEl.empty();
     contentEl.createEl("p", { text: this.message });
     new Setting(contentEl)
-      .addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
+      .addButton((b) => b.setButtonText(t("common.cancel")).onClick(() => this.close()))
       .addButton((b) =>
-        b.setButtonText("Confirm").setCta().onClick(() => {
+        b.setButtonText(t("common.confirm")).setCta().onClick(() => {
           void this.onConfirm();
           this.close();
         })

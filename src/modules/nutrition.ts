@@ -19,6 +19,14 @@ const SLOTS = [
 ];
 
 /** Renders the Nutrition page, mirroring the Fitness UX (fixed plans + inline editor). */
+/**
+ * The water stat on Nutrition, with two decimals like the Home Hydration card and the reminders: 250 ml reads
+ * "0,25L" of "2,50L", not "0,3L" of "2,5L" (momentum-life-app#73).
+ */
+export function waterStat(todayLiters: number, goalLiters: number): { label: string; value: string } {
+  return { label: `💧 WATER /${fmtDecimal(goalLiters, 2)}L`, value: `${fmtDecimal(todayLiters, 2)}L` };
+}
+
 export class NutritionModule {
   private ctx: PAContext;
   private selectedMeal: string | null = null;
@@ -359,7 +367,8 @@ export class NutritionModule {
     goalStat.setAttr("aria-label", "Change the calorie goal");
     goalStat.onclick = () => this.openGoalModal(today);
     stat("➖ REMAINING", fmtNumber(remaining), remaining >= 0 ? "#16a34a" : "#ef4444");
-    stat(`💧 WATER /${fmtUpTo(cfg.waterTarget, 2)}L`, `${fmtDecimal(waterToday, 1)}L`, "#3b82f6");
+    const ws = waterStat(waterToday, cfg.waterTarget);
+    stat(ws.label, ws.value, "#3b82f6");
   }
 
   // ---- Calendar ----

@@ -12,6 +12,7 @@
  * keep holding today's goal, so the screens that only show today, and older versions of the plugin, read the same
  * numbers.
  */
+import { t } from "./i18n";
 
 export type GoalPhase = "cut" | "maintain" | "bulk";
 
@@ -33,10 +34,19 @@ export interface PhaseInfo {
   rule: string;
 }
 
+/** One phase; its label and rule are read in the texts' language each time (src/i18n/nutrition.ts). */
+const phase = (id: GoalPhase, emoji: string, band: [number, number | null]): PhaseInfo => ({
+  id,
+  emoji,
+  band,
+  get label() { return t(`nutrition.phase.${id}`); },
+  get rule() { return t(`nutrition.rule.${id}`); },
+});
+
 export const PHASES: PhaseInfo[] = [
-  { id: "cut", label: "Cutting", emoji: "🔻", band: [0.8, 1], rule: "80% to 100% of the goal" },
-  { id: "maintain", label: "Maintenance", emoji: "⚖️", band: [0.9, 1.1], rule: "90% to 110% of the goal" },
-  { id: "bulk", label: "Bulking", emoji: "🔺", band: [1, null], rule: "100% of the goal or more" },
+  phase("cut", "🔻", [0.8, 1]),
+  phase("maintain", "⚖️", [0.9, 1.1]),
+  phase("bulk", "🔺", [1, null]),
 ];
 
 /** Before phases: a day met the goal when it stayed at or under it. Colors used 80% to 110%. */

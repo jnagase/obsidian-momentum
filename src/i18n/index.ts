@@ -7,14 +7,16 @@
 // error). Areas not translated yet still write their texts inline in English; they move here one by one.
 import { fmtNumber, textLanguage } from "../locale";
 import * as common from "./common";
+import * as finances from "./finances";
 import * as fitness from "./fitness";
 import * as habits from "./habits";
 import * as home from "./home";
+import * as journal from "./journal";
 import * as nutrition from "./nutrition";
 
-const EN = { ...common.en, ...home.en, ...habits.en, ...fitness.en, ...nutrition.en };
+const EN = { ...common.en, ...home.en, ...habits.en, ...fitness.en, ...nutrition.en, ...finances.en, ...journal.en };
 export type TextKey = keyof typeof EN;
-const PT: Record<TextKey, string> = { ...common.pt, ...home.pt, ...habits.pt, ...fitness.pt, ...nutrition.pt };
+const PT: Record<TextKey, string> = { ...common.pt, ...home.pt, ...habits.pt, ...fitness.pt, ...nutrition.pt, ...finances.pt, ...journal.pt };
 
 /** Every text, per language (for tests). */
 export const TEXTS = { en: EN as Record<TextKey, string>, pt: PT };

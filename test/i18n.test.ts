@@ -9,6 +9,7 @@ vi.mock("obsidian", async (importOriginal) => {
 const { TEXTS, t, tn } = await import("../src/i18n");
 const { setDeviceLocale, setTextLanguage, textLanguage, wordsDate, clockText } = await import("../src/locale");
 const { hydrationTodayText } = await import("../src/modules/cockpit");
+const { renderTemplateBody, findTemplate, checkinOption, checkinTags } = await import("../src/journal");
 
 // =====================================================================================
 // The plugin's texts in English and Portuguese (stage 3 of the app's issue #19). English is the default, which is
@@ -89,5 +90,27 @@ describe("dates follow the texts' language, the clock follows the region", () =>
     setDeviceLocale("pt-BR");
     setTextLanguage("pt");
     expect(hydrationTodayText(0.75, 2.5)).toBe("Hoje: 0,75 L de uma meta de 2,50 L");
+  });
+});
+
+describe("Journal", () => {
+  it("writes a new entry from a template in the language of the moment", () => {
+    const five = findTemplate("five-minute")!;
+    expect(renderTemplateBody(five, "2026-12-09")).toContain("## Morning\n\n### I'm grateful for\n> Three things, big or small.");
+    setTextLanguage("pt");
+    const body = renderTemplateBody(five, "2026-12-09");
+    expect(body.startsWith("# 🌅 2026-12-09 · Diário de 5 minutos\n")).toBe(true);
+    expect(body).toContain("## Manhã\n\n### Sou grato por\n> Três coisas, grandes ou pequenas.");
+    expect(body).toContain("## Noite\n\n### Destaques do dia");
+  });
+
+  it("translates the check-in labels but keeps the stored values and tags English", () => {
+    setTextLanguage("pt");
+    const great = checkinOption("mood", "great")!;
+    expect(great.label).toBe("Ótimo");
+    expect(great.value).toBe("great");
+    expect(checkinTags({ mood: "great", stress: "calm" })).toEqual(["mood/great", "stress/calm"]);
+    setTextLanguage("en");
+    expect(checkinOption("mood", "great")!.label).toBe("Great");
   });
 });

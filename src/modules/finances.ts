@@ -1,3 +1,4 @@
+import { t as tx, tn, TextKey } from "../i18n";
 import { PAContext } from "../context";
 import { RecurringItem, Transaction, SavingsBucket } from "../types";
 import { ConfirmModal, FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
@@ -12,8 +13,40 @@ const CAT_COLORS = [ACCENT, "#f59e0b", "#16a34a", "#3b82f6", "#ec4899", "#0ea5e9
 // green, so a bucket named "Investments" never accidentally lands on the reserve's blue.
 const RESERVE_COLOR = "#3b82f6";
 const BUCKET_COLORS = ["#16a34a", "#f59e0b", ACCENT_ALT, "#ec4899", "#0ea5e9", "#eab308"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+type StarterKind = "monthly" | "weekly";
+
+/** Short weekday name, 0=Sun..6=Sat (Jan 4 2026 is a Sunday). */
+const weekdayShort = (dow: number): string => wordsDate(new Date(2026, 0, 4 + dow), { weekday: "short" });
+
+// Default category names and the starter items' notes are stored in English; only their display is translated.
+// Anything the person typed falls back to the stored text.
+const CAT_KEYS = new Map<string, TextKey>([
+  ["Housing", "finances.cat.housing"], ["Food", "finances.cat.food"], ["Transport", "finances.cat.transport"],
+  ["Health", "finances.cat.health"], ["Leisure", "finances.cat.leisure"], ["Bills", "finances.cat.bills"],
+  ["Shopping", "finances.cat.shopping"], ["Other", "finances.cat.misc"], ["Salary", "finances.cat.salary"],
+  ["Bonus", "finances.cat.bonus"], ["Investments", "finances.cat.investments"], ["Gift", "finances.cat.gift"],
+]);
+const NOTE_KEYS = new Map<string, TextKey>([
+  ["Monthly salary", "finances.note.monthlySalary"], ["Rent / mortgage", "finances.note.rent"],
+  ["Electricity", "finances.note.electricity"], ["Water", "finances.note.water"], ["Internet", "finances.note.internet"],
+  ["Mobile phone", "finances.note.mobile"], ["Health insurance", "finances.note.healthInsurance"], ["Gym", "finances.note.gym"],
+  ["Streaming subscriptions", "finances.note.streaming"], ["Groceries", "finances.note.groceries"],
+  ["Commute / fuel", "finances.note.commute"], ["Dining out", "finances.note.diningOut"],
+]);
+/** A category as shown: the default ones in the text language, the person's own as typed. */
+export function categoryLabel(c: string): string {
+  const k = CAT_KEYS.get(c);
+  return k ? tx(k) : c;
+}
+/** A note as shown: the starter items' notes in the text language, anything else as typed. */
+function noteLabel(n: string): string {
+  const k = NOTE_KEYS.get(n);
+  return k ? tx(k) : n;
+}
+/** A savings bucket's name as shown: the fixed Emergency fund in the text language. */
+function bucketLabel(b: SavingsBucket): string {
+  return b.kind === "reserve" ? tx("finances.emergencyFund") : b.name;
+}
 
 /** Starter templates with typical recurring items — users just edit the amounts. */
 const STARTER_MONTHLY: Array<Omit<RecurringItem, "id">> = [
@@ -142,9 +175,9 @@ export class FinancesModule {
 
     const card = root.createDiv({ cls: "pa-panel" });
     const head = card.createDiv({ cls: "pa-section-head" });
-    head.createEl("h3", { text: "🏦 Net worth — accumulated since you started tracking", cls: "pa-panel-title" });
+    head.createEl("h3", { text: tx("finances.netWorthTitle"), cls: "pa-panel-title" });
     const gear = head.createEl("button", { text: "⚙️", cls: "pa-icon-btn" });
-    gear.setAttr("aria-label", "Set starting balance");
+    gear.setAttr("aria-label", tx("finances.startingBalanceAria"));
     gear.onclick = () => this.openStartingBalanceModal();
 
     // Top row: the SAVED SO FAR stat next to the two small donuts (current year so far,
@@ -155,9 +188,9 @@ export class FinancesModule {
     const c = row.createDiv({ cls: "pa-stat" });
     const v = c.createDiv({ text: this.fmt(total), cls: "pa-stat-value" });
     v.style.color = total >= 0 ? "#16a34a" : "#ef4444";
-    c.createDiv({ text: total >= 0 ? "💰 SAVED SO FAR" : "📉 IN THE RED", cls: "pa-stat-label" });
+    c.createDiv({ text: total >= 0 ? tx("finances.savedSoFar") : tx("finances.inTheRed"), cls: "pa-stat-label" });
     if (this.ctx.config.startingBalance) {
-      row.createDiv({ cls: "pa-muted", text: `Includes a starting balance of ${this.fmt(this.ctx.config.startingBalance)}.` });
+      row.createDiv({ cls: "pa-muted", text: tx("finances.includesStarting", { amount: this.fmt(this.ctx.config.startingBalance) }) });
     }
     this.renderYearlyMini(topRow.createDiv({ cls: "pa-networth-yearly" }), txs);
 
@@ -165,7 +198,7 @@ export class FinancesModule {
     // alone no longer signals "not enough data yet" — check for any real transaction
     // history instead.
     if (!monthKeys.length) {
-      card.createEl("p", { cls: "pa-muted", text: "Log transactions across a couple of months to see the trend." });
+      card.createEl("p", { cls: "pa-muted", text: tx("finances.trendEmpty") });
       return;
     }
 
@@ -179,9 +212,9 @@ export class FinancesModule {
     const incomeValues = chartKeys.map((k) => Math.round(this.sumByType(txs.filter((t) => t.date.startsWith(k)), "income")));
     const expenseValues = chartKeys.map((k) => Math.round(this.sumByType(txs.filter((t) => t.date.startsWith(k)), "expense")));
     const series = [
-      { name: "Balance", color: total >= 0 ? "#16a34a" : "#ef4444", values: balanceValues },
-      { name: "Income", color: "#3b82f6", values: incomeValues },
-      { name: "Expenses", color: "#f59e0b", values: expenseValues },
+      { name: tx("finances.seriesBalance"), color: total >= 0 ? "#16a34a" : "#ef4444", values: balanceValues },
+      { name: tx("finances.seriesIncome"), color: "#3b82f6", values: incomeValues },
+      { name: tx("finances.seriesExpenses"), color: "#f59e0b", values: expenseValues },
     ];
     // Savings line — everything effectively set aside over time, across EVERY bucket
     // (Emergency fund + every custom bucket, e.g. Investments), each summed by its own
@@ -190,18 +223,18 @@ export class FinancesModule {
     const buckets = this.ctx.store.loadSavingsBuckets();
     if (buckets.some((b) => Object.keys(b.log).length)) {
       const savingsValues = chartKeys.map((k) => Math.round(buckets.reduce((a, b) => a + this.cumulativeBucketThrough(b, k), 0)));
-      series.push({ name: "Savings", color: ACCENT_ALT, values: savingsValues });
+      series.push({ name: tx("finances.seriesSavings"), color: ACCENT_ALT, values: savingsValues });
     }
     // Investments line — same idea, scoped to just the bucket named "Investments" (if
     // any), so it's visible as its own trend alongside the combined Savings total above.
     const investBucket = buckets.find((b) => b.kind === "custom" && b.name.toLowerCase() === "investments");
     if (investBucket && Object.keys(investBucket.log).length) {
       const investValues = chartKeys.map((k) => Math.round(this.cumulativeBucketThrough(investBucket, k)));
-      series.push({ name: "Investments", color: "#f97316", values: investValues });
+      series.push({ name: tx("finances.seriesInvestments"), color: "#f97316", values: investValues });
     }
     drawLineChart(chartCol, labels, series, { height: 220, format: (n) => this.fmt(n) });
     if (allKeys.some((k) => k < chartKeys[0])) {
-      chartCol.createDiv({ cls: "pa-muted", text: `Showing the last ${FinancesModule.NET_WORTH_CHART_MONTHS} months. Older history is included in the total above.` });
+      chartCol.createDiv({ cls: "pa-muted", text: tx("finances.showingLast", { n: FinancesModule.NET_WORTH_CHART_MONTHS }) });
     }
   }
 
@@ -222,15 +255,15 @@ export class FinancesModule {
 
     // Current year so far — Income vs Expenses, center shows this year's net.
     const curCard = root.createDiv({ cls: "pa-networth-mini" });
-    curCard.createEl("h4", { text: `📆 ${currentYear} so far`, cls: "pa-panel-title" });
+    curCard.createEl("h4", { text: tx("finances.yearSoFar", { year: currentYear }), cls: "pa-panel-title" });
     const cur = byYear.get(String(currentYear)) || { income: 0, expense: 0 };
     if (!cur.income && !cur.expense) {
-      curCard.createDiv({ cls: "pa-muted", text: "No transactions yet." });
+      curCard.createDiv({ cls: "pa-muted", text: tx("finances.noTransactionsYet") });
     } else {
       const net = cur.income - cur.expense;
       const segs = [
-        { label: "Income", value: Math.round(cur.income), color: "#16a34a" },
-        { label: "Expenses", value: Math.round(cur.expense), color: "#ef4444" },
+        { label: tx("finances.seriesIncome"), value: Math.round(cur.income), color: "#16a34a" },
+        { label: tx("finances.seriesExpenses"), value: Math.round(cur.expense), color: "#ef4444" },
       ];
       // Center text shows the year's NET (income - expenses), not the segment total
       // (income + expenses) that drawDonut would pass in — hence the closure over `net`
@@ -246,7 +279,7 @@ export class FinancesModule {
     const savTotal = buckets.reduce((a, b) => a + this.bucketBalance(b), 0);
     if (savTotal > 0) {
       const savCard = root.createDiv({ cls: "pa-networth-mini" });
-      savCard.createEl("h4", { text: "🐷 Savings", cls: "pa-panel-title" });
+      savCard.createEl("h4", { text: tx("finances.savingsMini"), cls: "pa-panel-title" });
       const segs = this.savingsSegments(buckets);
       drawDonut(savCard, segs, DONUT_SIZE, (n) => this.fmt(n), (n) => this.fmtShort(n));
     }
@@ -257,17 +290,17 @@ export class FinancesModule {
     const fields: FieldSpec[] = [
       {
         key: "startingBalance",
-        label: `Balance before your first tracked transaction (${this.cur()})`,
+        label: tx("finances.startingBalanceLabel", { cur: this.cur() }),
         type: "number",
         value: cfg.startingBalance || 0,
       },
     ];
-    new FormModal(this.ctx.app, "Starting balance", fields, async (v) => {
+    new FormModal(this.ctx.app, tx("finances.startingBalanceTitle"), fields, async (v) => {
       cfg.startingBalance = parseFloat(v.startingBalance) || 0;
       await this.ctx.store.saveConfig(cfg);
       this.ctx.refresh();
-      toast("Starting balance saved");
-    }, "Save").open();
+      toast(tx("finances.startingBalanceSaved"));
+    }, tx("common.save")).open();
   }
 
   // ---- Savings buckets: piggy banks (fixed Emergency fund + user-created ones) ----
@@ -302,7 +335,7 @@ export class FinancesModule {
    *  the net-worth chart and (were it ever needed again) the Savings panel itself. */
   private savingsSegments(buckets: SavingsBucket[]): Array<{ label: string; value: number; color: string }> {
     return buckets.map((b, i) => ({
-      label: b.name,
+      label: bucketLabel(b),
       value: Math.max(0, this.bucketBalance(b)),
       color: b.kind === "reserve" ? RESERVE_COLOR : BUCKET_COLORS[i % BUCKET_COLORS.length],
     }));
@@ -312,8 +345,8 @@ export class FinancesModule {
     const buckets = this.ctx.store.loadSavingsBuckets();
     const card = root.createDiv({ cls: "pa-panel" });
     const head = card.createDiv({ cls: "pa-section-head" });
-    head.createEl("h3", { text: "🐷 Savings — money set aside, by goal", cls: "pa-panel-title" });
-    const addBtn = head.createEl("button", { text: "+ new bucket", cls: "pa-mini-btn" });
+    head.createEl("h3", { text: tx("finances.savingsTitle"), cls: "pa-panel-title" });
+    const addBtn = head.createEl("button", { text: tx("finances.newBucket"), cls: "pa-mini-btn" });
     addBtn.onclick = () => this.openBucketModal();
 
     const list = card.createDiv({ cls: "pa-savings-list" });
@@ -327,13 +360,13 @@ export class FinancesModule {
       const top = row.createDiv({ cls: "pa-savings-item-top" });
       const dot = top.createSpan({ cls: "pa-legend-dot" });
       dot.style.background = color;
-      top.createSpan({ text: b.name, cls: "pa-savings-item-name" });
+      top.createSpan({ text: bucketLabel(b), cls: "pa-savings-item-name" });
       top.createSpan({ text: this.fmt(bal), cls: "pa-savings-item-bal" });
 
       if (goal > 0) {
         const pct = Math.min(100, Math.round((bal / goal) * 100));
         const labelRow = row.createDiv({ cls: "pa-progress-label" });
-        labelRow.createSpan({ text: `Goal: ${this.fmt(goal)}${isSuggested ? " (suggested — 6mo income)" : ""}` });
+        labelRow.createSpan({ text: `${tx("finances.goalLine", { amount: this.fmt(goal) })}${isSuggested ? tx("finances.goalSuggested") : ""}` });
         labelRow.createSpan({ text: `${pct}%`, cls: "pa-muted" });
         const bar = row.createDiv({ cls: "pa-progress-track" });
         const fill = bar.createDiv({ cls: "pa-progress-fill" });
@@ -342,16 +375,16 @@ export class FinancesModule {
       }
 
       const actions = row.createDiv({ cls: "pa-savings-item-actions" });
-      const add = actions.createEl("button", { text: "+ contribution", cls: "pa-mini-btn" });
+      const add = actions.createEl("button", { text: tx("finances.addContribution"), cls: "pa-mini-btn" });
       add.onclick = () => this.openContributionModal(b);
-      const edit = actions.createEl("button", { text: "✏️ edit", cls: "pa-mini-btn" });
-      edit.setAttr("aria-label", "Edit this bucket's name, balance and/or goal");
+      const edit = actions.createEl("button", { text: tx("finances.editBucket"), cls: "pa-mini-btn" });
+      edit.setAttr("aria-label", tx("finances.editBucketAria"));
       edit.onclick = () => this.openEditBucketModal(b, bal, txs);
       if (b.kind !== "reserve") {
         const del = actions.createEl("button", { text: "🗑", cls: "pa-icon-btn" });
-        del.setAttr("aria-label", "Delete bucket");
+        del.setAttr("aria-label", tx("finances.deleteBucketAria"));
         del.onclick = () => new ConfirmModal(this.ctx.app,
-          `Delete "${b.name}"? Its ${this.fmt(bal)} balance and contribution history will be lost — this only removes the bucket, it never touches your transactions.`,
+          tx("finances.deleteBucketConfirm", { name: bucketLabel(b), amount: this.fmt(bal) }),
           async () => { await this.ctx.store.deleteSavingsBucket(b.id); this.ctx.refresh(); }).open();
       }
     });
@@ -361,15 +394,15 @@ export class FinancesModule {
    *  openEditBucketModal alongside its balance. */
   private openBucketModal(): void {
     const fields: FieldSpec[] = [
-      { key: "name", label: "Bucket name", type: "text", value: "", placeholder: "e.g. Investments, Travel, New car" },
+      { key: "name", label: tx("finances.bucketName"), type: "text", value: "", placeholder: tx("finances.bucketNamePlaceholder") },
     ];
-    new FormModal(this.ctx.app, "New savings bucket", fields, async (v) => {
+    new FormModal(this.ctx.app, tx("finances.newBucketTitle"), fields, async (v) => {
       const name = (v.name || "").trim();
-      if (!name) { toast("Enter a name for the bucket."); return; }
+      if (!name) { toast(tx("finances.enterBucketName")); return; }
       await this.ctx.store.addSavingsBucket(name);
       this.ctx.refresh();
-      toast("Bucket created");
-    }, "Create").open();
+      toast(tx("finances.bucketCreated"));
+    }, tx("common.create")).open();
   }
 
   /** One combined modal for everything you'd want to fix on an existing bucket: its name
@@ -383,18 +416,18 @@ export class FinancesModule {
     const suggested = bucket.kind === "reserve" ? this.suggestedReserveGoal(txs) : 0;
     const fields: FieldSpec[] = [];
     if (bucket.kind !== "reserve") {
-      fields.push({ key: "name", label: "Bucket name", type: "text", value: bucket.name });
+      fields.push({ key: "name", label: tx("finances.bucketName"), type: "text", value: bucket.name });
     }
-    fields.push({ key: "balance", label: `Correct total balance (${this.cur()})`, type: "number", value: currentBalance });
+    fields.push({ key: "balance", label: tx("finances.correctBalance", { cur: this.cur() }), type: "number", value: currentBalance });
     fields.push({
       key: "goal",
       label: bucket.kind === "reserve"
-        ? `Goal (${this.cur()}) — leave as suggested (6mo income = ${this.fmt(suggested)}) or set your own, 0 to clear`
-        : `Goal (${this.cur()}) — 0 to leave unset`,
+        ? tx("finances.goalReserve", { cur: this.cur(), amount: this.fmt(suggested) })
+        : tx("finances.goalCustom", { cur: this.cur() }),
       type: "number",
       value: bucket.goal ?? suggested,
     });
-    new FormModal(this.ctx.app, `Edit "${bucket.name}"`, fields, async (v) => {
+    new FormModal(this.ctx.app, tx("finances.editBucketTitle", { name: bucketLabel(bucket) }), fields, async (v) => {
       const name = (v.name || "").trim();
       const goal = parseFloat(v.goal) || 0;
       const patch: { name?: string; goal?: number | undefined } = { goal: goal > 0 ? goal : undefined };
@@ -404,23 +437,23 @@ export class FinancesModule {
       const diff = Math.round((target - currentBalance) * 100) / 100;
       if (diff) await this.ctx.store.addSavingsContribution(bucket.id, diff, todayLocal());
       this.ctx.refresh();
-      toast("Bucket updated");
-    }, "Save").open();
+      toast(tx("finances.bucketUpdated"));
+    }, tx("common.save")).open();
   }
 
   private openContributionModal(bucket: SavingsBucket): void {
     const fields: FieldSpec[] = [
-      { key: "amount", label: `Amount (${this.cur()}) — negative to withdraw`, type: "number", value: "" },
-      { key: "date", label: "Date", type: "text", value: todayLocal() },
+      { key: "amount", label: tx("finances.contributionAmount", { cur: this.cur() }), type: "number", value: "" },
+      { key: "date", label: tx("finances.date"), type: "text", value: todayLocal() },
     ];
-    new FormModal(this.ctx.app, `Add to "${bucket.name}"`, fields, async (v) => {
+    new FormModal(this.ctx.app, tx("finances.addToBucketTitle", { name: bucketLabel(bucket) }), fields, async (v) => {
       const amount = parseFloat(v.amount) || 0;
-      if (!amount) { toast("Enter a non-zero amount."); return; }
+      if (!amount) { toast(tx("finances.enterNonZero")); return; }
       const date = /^\d{4}-\d{2}-\d{2}$/.test(v.date) ? v.date : todayLocal();
       await this.ctx.store.addSavingsContribution(bucket.id, amount, date);
       this.ctx.refresh();
-      toast(amount > 0 ? "Contribution added" : "Withdrawal recorded");
-    }, "Save").open();
+      toast(amount > 0 ? tx("finances.contributionAdded") : tx("finances.withdrawalRecorded"));
+    }, tx("common.save")).open();
   }
 
 
@@ -429,26 +462,26 @@ export class FinancesModule {
     const items = this.ctx.store.loadRecurring();
     const panel = root.createDiv({ cls: "pa-panel" });
     const head = panel.createDiv({ cls: "pa-section-head" });
-    head.createEl("h3", { text: "🔁 Recurring costs — by week; apply a week or the whole month", cls: "pa-panel-title" });
-    const apply = head.createEl("button", { text: `📥 Apply to ${this.monthLabel()}`, cls: "pa-btn" });
-    apply.setAttr("title", `Creates ${this.monthLabel()}'s transactions from all recurring items (skips any already there).`);
+    head.createEl("h3", { text: tx("finances.recurringTitle"), cls: "pa-panel-title" });
+    const apply = head.createEl("button", { text: tx("finances.applyToMonth", { month: this.monthLabel() }), cls: "pa-btn" });
+    apply.setAttr("title", tx("finances.applyToMonthTitle", { month: this.monthLabel() }));
     apply.onclick = () => this.applyRecurring(items);
-    const addBtn = head.createEl("button", { text: "+ add", cls: "pa-mini-btn" });
+    const addBtn = head.createEl("button", { text: tx("finances.addBtn"), cls: "pa-mini-btn" });
     addBtn.onclick = () => this.openRecurringModal(null, items);
 
     if (!items.length) {
-      panel.createEl("p", { cls: "pa-muted", text: "No recurring costs yet. Load a starter template or add your own." });
+      panel.createEl("p", { cls: "pa-muted", text: tx("finances.recurringEmpty") });
       const empty = panel.createDiv({ cls: "pa-active-actions" });
-      const sm = empty.createEl("button", { text: "📋 Load monthly starter", cls: "pa-mini-btn" });
+      const sm = empty.createEl("button", { text: tx("finances.loadMonthlyStarter"), cls: "pa-mini-btn" });
       sm.onclick = () => this.loadStarter(items, STARTER_MONTHLY, "monthly");
-      const sw = empty.createEl("button", { text: "📋 Load weekly starter", cls: "pa-mini-btn" });
+      const sw = empty.createEl("button", { text: tx("finances.loadWeeklyStarter"), cls: "pa-mini-btn" });
       sw.onclick = () => this.loadStarter(items, STARTER_WEEKLY, "weekly");
       return;
     }
 
     const inc = items.filter((i) => i.type === "income").reduce((a, i) => a + this.monthlyEquivalent(i), 0);
     const exp = items.filter((i) => i.type === "expense").reduce((a, i) => a + this.monthlyEquivalent(i), 0);
-    panel.createDiv({ cls: "pa-muted", text: `This month: +${this.fmt(inc)} · -${this.fmt(exp)} · net ${this.fmt(inc - exp)}` });
+    panel.createDiv({ cls: "pa-muted", text: tx("finances.recurringMonthSummary", { inc: this.fmt(inc), exp: this.fmt(exp), net: this.fmt(inc - exp) }) });
 
     for (let w = 1; w <= 4; w++) {
       const [lo, hi] = this.weekBounds(w);
@@ -469,41 +502,41 @@ export class FinancesModule {
       const wkHead = wk.createDiv({ cls: "pa-section-head pa-rec-week-head pa-clickable" });
       wkHead.onclick = () => { if (open) this.expandedWeeks.delete(w); else this.expandedWeeks.add(w); this.ctx.refresh(); };
       const wkLeft = wkHead.createDiv({ cls: "pa-rec-week-left" });
-      wkLeft.createEl("h4", { text: `${open ? "▾" : "▸"} Week ${w} · days ${lo}–${hi}`, cls: "pa-panel-title" });
+      wkLeft.createEl("h4", { text: tx("finances.weekTitle", { arrow: open ? "▾" : "▸", w, lo, hi }), cls: "pa-panel-title" });
       const sum = wkLeft.createSpan({ cls: "pa-rec-week-sum" });
       if (rows.length) {
         sum.createSpan({ text: `+${this.fmt(inc)}`, cls: "pa-pos" });
         sum.createSpan({ text: ` -${this.fmt(exp)}`, cls: "pa-neg" });
-        const n = sum.createSpan({ text: ` · net ${this.fmt(inc - exp)}`, cls: "pa-rec-net" });
+        const n = sum.createSpan({ text: tx("finances.weekNet", { amount: this.fmt(inc - exp) }), cls: "pa-rec-net" });
         n.style.color = inc - exp >= 0 ? "#16a34a" : "#ef4444";
       } else {
-        sum.createSpan({ cls: "pa-muted", text: "No items" });
+        sum.createSpan({ cls: "pa-muted", text: tx("finances.noItems") });
       }
       if (rows.length) {
-        const applyW = wkHead.createEl("button", { text: `📥 Apply week ${w}`, cls: "pa-mini-btn" });
+        const applyW = wkHead.createEl("button", { text: tx("finances.applyWeek", { w }), cls: "pa-mini-btn" });
         applyW.onclick = (e) => { e.stopPropagation(); void this.applyWeek(items, w); };
       }
 
       if (!open) continue;
-      if (!rows.length) { wk.createEl("p", { cls: "pa-muted", text: "No items this week." }); continue; }
+      if (!rows.length) { wk.createEl("p", { cls: "pa-muted", text: tx("finances.noItemsWeek") }); continue; }
 
       const list = wk.createDiv({ cls: "pa-fin-list" });
       rows.forEach(({ it, date }) => {
         const day = Number(date.slice(8, 10));
         const rowEl = list.createDiv({ cls: "pa-fin-row" });
         const info = rowEl.createDiv({ cls: "pa-fin-info" });
-        const when = it.freq === "weekly" ? `${WEEKDAYS[it.weekday ?? 1]} ${String(day).padStart(2, "0")}` : `day ${day}`;
+        const when = it.freq === "weekly" ? `${weekdayShort(it.weekday ?? 1)} ${String(day).padStart(2, "0")}` : tx("finances.dayOfMonth", { day });
         info.createSpan({ text: when, cls: "pa-fin-date" });
-        info.createSpan({ text: it.category, cls: "pa-fin-cat" });
-        if (it.note) info.createSpan({ text: it.note, cls: "pa-muted pa-fin-note" });
+        info.createSpan({ text: categoryLabel(it.category), cls: "pa-fin-cat" });
+        if (it.note) info.createSpan({ text: noteLabel(it.note), cls: "pa-muted pa-fin-note" });
         const amt = rowEl.createSpan({ text: `${it.type === "income" ? "+" : "-"}${this.fmt(it.amount)}`, cls: "pa-fin-amt" });
         amt.style.color = it.type === "income" ? "#16a34a" : "#ef4444";
         const edit = rowEl.createEl("button", { text: "✏️", cls: "pa-icon-btn" });
-        edit.setAttr("aria-label", "Edit recurring item");
+        edit.setAttr("aria-label", tx("finances.editRecurringAria"));
         edit.onclick = () => this.openRecurringModal(it, items);
         const del = rowEl.createEl("button", { text: "🗑", cls: "pa-icon-btn" });
-        del.setAttr("aria-label", "Delete recurring item");
-        del.onclick = () => new ConfirmModal(this.ctx.app, `Delete recurring "${it.category}"?`, async () => {
+        del.setAttr("aria-label", tx("finances.deleteRecurringAria"));
+        del.onclick = () => new ConfirmModal(this.ctx.app, tx("finances.deleteRecurringConfirm", { name: categoryLabel(it.category) }), async () => {
           await this.ctx.store.saveRecurring(items.filter((x) => x.id !== it.id));
           this.ctx.refresh();
         }).open();
@@ -537,27 +570,32 @@ export class FinancesModule {
       }
     }
     this.ctx.refresh();
-    toast(`Applied week ${w} to ${this.monthLabel()}: ${created} added${skipped ? `, ${skipped} already there` : ""}`);
+    toast(tx("finances.appliedWeek", { w, month: this.monthLabel(), result: this.applyResult(created, skipped) }));
+  }
+
+  /** "3 added, 1 already there" for the apply toasts. */
+  private applyResult(created: number, skipped: number): string {
+    return tn("finances.added", created) + (skipped ? `, ${tn("finances.alreadyThere", skipped)}` : "");
   }
 
   /** Append a starter template of typical recurring items for the user to edit.
    * Skips items already present (same category + note) so clicking it on an
    * existing list can't silently create duplicates. */
-  private async seedStarter(items: RecurringItem[], set: Array<Omit<RecurringItem, "id">>, label: string): Promise<void> {
+  private async seedStarter(items: RecurringItem[], set: Array<Omit<RecurringItem, "id">>, label: StarterKind): Promise<void> {
     const key = (c?: string, n?: string) => `${(c || "").toLowerCase()}|${(n || "").toLowerCase()}`;
     const have = new Set(items.map((i) => key(i.category, i.note)));
     const fresh = set.filter((s) => !have.has(key(s.category, s.note)));
-    if (!fresh.length) { toast(`Those ${label} starter items are already in your list — nothing added`); return; }
+    if (!fresh.length) { toast(tx("finances.starterAlreadyThere", { kind: tx(`finances.starterKind.${label}`) })); return; }
     const seeded = fresh.map((s, i) => ({ id: `r${Date.now() + i}`, ...s }));
     await this.ctx.store.saveRecurring([...items, ...seeded]);
     this.ctx.refresh();
-    toast(`Added ${seeded.length} ${label} starter items — edit the amounts to match your life`);
+    toast(tx("finances.starterAdded", { n: seeded.length, kind: tx(`finances.starterKind.${label}`) }));
   }
 
-  private loadStarter(items: RecurringItem[], set: Array<Omit<RecurringItem, "id">>, label: string): void {
+  private loadStarter(items: RecurringItem[], set: Array<Omit<RecurringItem, "id">>, label: StarterKind): void {
     if (!items.length) { void this.seedStarter(items, set, label); return; }
     new ConfirmModal(this.ctx.app,
-      `Add generic ${label} EXAMPLE items here for you to edit? This does NOT post anything to the month — to launch expenses use “Post recurring to the month” at the top. Duplicates are skipped.`,
+      tx("finances.starterConfirm", { kind: tx(`finances.starterKind.${label}`) }),
       () => this.seedStarter(items, set, label)).open();
   }
 
@@ -589,7 +627,7 @@ export class FinancesModule {
   /** Create transactions for the selected month from the recurring template, skipping exact duplicates. */
   private async applyRecurring(items: RecurringItem[], group?: string): Promise<void> {
     const list = group ? items.filter((i) => i.freq === group) : items;
-    if (!list.length) { toast("No recurring costs to apply. Add some first."); return; }
+    if (!list.length) { toast(tx("finances.noRecurringToApply")); return; }
     const prefix = this.monthPrefix();
     const existing = this.ctx.store.loadTransactions().filter((t) => t.date.startsWith(prefix));
     let created = 0;
@@ -605,24 +643,24 @@ export class FinancesModule {
       }
     }
     this.ctx.refresh();
-    toast(`Applied to ${this.monthLabel()}: ${created} added${skipped ? `, ${skipped} already there` : ""}`);
+    toast(tx("finances.applied", { month: this.monthLabel(), result: this.applyResult(created, skipped) }));
   }
 
   private openRecurringModal(item: RecurringItem | null, items: RecurringItem[], defaultFreq = "monthly"): void {
     const cfg = this.ctx.config;
     const cats = Array.from(new Set([...cfg.expenseCategories, ...cfg.incomeCategories]));
     const fields: FieldSpec[] = [
-      { key: "type", label: "Type", type: "dropdown", options: [{ value: "expense", label: "Expense" }, { value: "income", label: "Income" }], value: item?.type || "expense" },
-      { key: "category", label: "Category", type: "dropdown", options: cats.map((c) => ({ value: c, label: c })), value: item?.category || cats[0] || "Other" },
-      { key: "amount", label: "Amount", type: "number", value: item?.amount ?? 0 },
-      { key: "freq", label: "Frequency", type: "dropdown", options: [{ value: "monthly", label: "Monthly" }, { value: "weekly", label: "Weekly" }], value: item?.freq || defaultFreq },
-      { key: "day", label: "Day of month (1-28, for monthly)", type: "number", value: item?.day ?? "" },
-      { key: "weekday", label: "Weekday (for weekly)", type: "dropdown", options: WEEKDAYS.map((w, i) => ({ value: String(i), label: w })), value: item?.weekday != null ? String(item.weekday) : "1" },
-      { key: "note", label: "Note (optional)", type: "text", value: item?.note || "" },
+      { key: "type", label: tx("finances.type"), type: "dropdown", options: [{ value: "expense", label: tx("finances.expense") }, { value: "income", label: tx("finances.income") }], value: item?.type || "expense" },
+      { key: "category", label: tx("finances.category"), type: "dropdown", options: cats.map((c) => ({ value: c, label: categoryLabel(c) })), value: item?.category || cats[0] || "Other" },
+      { key: "amount", label: tx("finances.amount"), type: "number", value: item?.amount ?? 0 },
+      { key: "freq", label: tx("finances.frequency"), type: "dropdown", options: [{ value: "monthly", label: tx("finances.monthly") }, { value: "weekly", label: tx("finances.weekly") }], value: item?.freq || defaultFreq },
+      { key: "day", label: tx("finances.dayOfMonthField"), type: "number", value: item?.day ?? "" },
+      { key: "weekday", label: tx("finances.weekdayField"), type: "dropdown", options: [0, 1, 2, 3, 4, 5, 6].map((i) => ({ value: String(i), label: weekdayShort(i) })), value: item?.weekday != null ? String(item.weekday) : "1" },
+      { key: "note", label: tx("finances.noteOptional"), type: "text", value: item?.note || "" },
     ];
-    new FormModal(this.ctx.app, item ? "Edit recurring cost" : "New recurring cost", fields, async (v) => {
+    new FormModal(this.ctx.app, item ? tx("finances.editRecurringTitle") : tx("finances.newRecurringTitle"), fields, async (v) => {
       const amount = parseFloat(v.amount) || 0;
-      if (amount <= 0) { toast("Enter an amount greater than zero."); return; }
+      if (amount <= 0) { toast(tx("finances.enterPositive")); return; }
       const freq = v.freq === "weekly" ? "weekly" : "monthly";
       const day = v.day ? Math.min(Math.max(parseInt(v.day) || 1, 1), 28) : undefined;
       const weekday = v.weekday !== "" && v.weekday != null ? (parseInt(v.weekday) || 0) : undefined;
@@ -632,16 +670,16 @@ export class FinancesModule {
         : [...items, { id: "r" + Date.now(), ...fieldsOut }];
       await this.ctx.store.saveRecurring(next);
       this.ctx.refresh();
-      toast(item ? "Recurring updated" : "Recurring added");
-    }, item ? "Save" : "Create").open();
+      toast(item ? tx("finances.recurringUpdated") : tx("finances.recurringAdded"));
+    }, item ? tx("common.save") : tx("common.create")).open();
   }
 
   // ---- Header with 3 monthly savings-rate rings ----
   private renderHeader(root: HTMLElement, txs: Transaction[]): void {
     const head = root.createDiv({ cls: "pa-ht-header" });
     const left = head.createDiv();
-    left.createDiv({ text: "💰 Finances", cls: "pa-h1" });
-    left.createDiv({ text: "Income, expenses and budget", cls: "pa-muted" });
+    left.createDiv({ text: tx("finances.title"), cls: "pa-h1" });
+    left.createDiv({ text: tx("finances.subtitle"), cls: "pa-muted" });
     appendSidebarBtn(left, this.ctx.openSidePanel);
 
     const rings = head.createDiv({ cls: "pa-ht-rings" });
@@ -654,7 +692,7 @@ export class FinancesModule {
       const exp = this.sumByType(month, "expense");
       const rate = inc > 0 ? Math.round(((inc - exp) / inc) * 100) : 0;
       const color = rate >= 20 ? "#16a34a" : rate >= 0 ? ACCENT : "#ef4444";
-      drawRing(rings, Math.max(0, rate), color, `${MONTHS[d.getMonth()]} ${String(d.getFullYear()).slice(2)} · saved`, 58);
+      drawRing(rings, Math.max(0, rate), color, tx("finances.ringSaved", { month: wordsDate(d, { month: "short" }), year: String(d.getFullYear()).slice(2) }), 58);
     }
   }
 
@@ -676,15 +714,15 @@ export class FinancesModule {
       c.createDiv({ text: label, cls: "pa-stat-label" });
       return c;
     };
-    stat("💵 INCOME", this.fmt(income), "#16a34a");
-    stat("💸 EXPENSES", this.fmt(expense), "#ef4444");
-    const bal = stat("⚖️ BALANCE", this.fmt(balance), balance >= 0 ? "#16a34a" : "#ef4444", "pa-fin-balance");
+    stat(tx("finances.statIncome"), this.fmt(income), "#16a34a");
+    stat(tx("finances.statExpenses"), this.fmt(expense), "#ef4444");
+    const bal = stat(tx("finances.statBalance"), this.fmt(balance), balance >= 0 ? "#16a34a" : "#ef4444", "pa-fin-balance");
     if (budget > 0) {
       const left = budget - expense;
-      const line = bal.createDiv({ cls: "pa-fin-budget", text: "🎯 Budget left: " });
+      const line = bal.createDiv({ cls: "pa-fin-budget", text: tx("finances.budgetLeft") });
       line.createSpan({ text: this.fmt(left), cls: left >= 0 ? "pa-fin-budget-ok" : "pa-fin-budget-over" });
     } else {
-      const set = bal.createEl("button", { cls: "pa-fin-budget pa-link-btn", text: "🎯 Set a monthly budget" });
+      const set = bal.createEl("button", { cls: "pa-fin-budget pa-link-btn", text: tx("finances.setBudget") });
       set.onclick = () => this.openSettings();
     }
   }
@@ -692,25 +730,25 @@ export class FinancesModule {
   // ---- Expenses by category (donut) for the selected month ----
   private renderBreakdown(root: HTMLElement, txs: Transaction[]): void {
     const card = root.createDiv({ cls: "pa-panel" });
-    card.createEl("h3", { text: "📊 Expenses by category", cls: "pa-panel-title" });
+    card.createEl("h3", { text: tx("finances.breakdownTitle"), cls: "pa-panel-title" });
     const byCat = new Map<string, number>();
     txs.filter((t) => t.type === "expense" && t.date.startsWith(this.monthPrefix()))
       .forEach((t) => byCat.set(t.category, (byCat.get(t.category) || 0) + t.amount));
     const segs = Array.from(byCat.entries())
       .sort((a, b) => b[1] - a[1])
-      .map(([label, value], i) => ({ label, value: Math.round(value), color: CAT_COLORS[i % CAT_COLORS.length] }));
-    if (!segs.length) { card.createEl("p", { cls: "pa-muted", text: "No expenses this month yet." }); return; }
+      .map(([label, value], i) => ({ label: categoryLabel(label), value: Math.round(value), color: CAT_COLORS[i % CAT_COLORS.length] }));
+    if (!segs.length) { card.createEl("p", { cls: "pa-muted", text: tx("finances.noExpensesMonth") }); return; }
     drawDonut(card, segs, 150, (n) => this.fmt(n), (n) => this.fmtShort(n));
   }
 
   // ---- Add a transaction (supports past dates via the date field) ----
   private renderAddBar(root: HTMLElement): void {
     const panel = root.createDiv({ cls: "pa-panel pa-addfood" });
-    panel.createEl("h4", { text: "💸 Add a transaction — pick type and category, set the date, then add", cls: "pa-panel-title" });
+    panel.createEl("h4", { text: tx("finances.addTransaction"), cls: "pa-panel-title" });
     const row = panel.createDiv({ cls: "pa-addfood-row" });
 
     const typeSel = row.createEl("select", { cls: "pa-select" });
-    [["expense", "Expense"], ["income", "Income"]].forEach(([v, l]) => {
+    [["expense", tx("finances.expense")], ["income", tx("finances.income")]].forEach(([v, l]) => {
       const o = typeSel.createEl("option", { text: l, value: v });
       if (v === this.addForm.type) o.selected = true;
     });
@@ -719,7 +757,7 @@ export class FinancesModule {
     const fillCats = () => {
       catSel.empty();
       const cats = this.addForm.type === "income" ? this.ctx.config.incomeCategories : this.ctx.config.expenseCategories;
-      cats.forEach((c) => { const o = catSel.createEl("option", { text: c, value: c }); if (c === this.addForm.category) o.selected = true; });
+      cats.forEach((c) => { const o = catSel.createEl("option", { text: categoryLabel(c), value: c }); if (c === this.addForm.category) o.selected = true; });
       this.addForm.category = catSel.value;
     };
     fillCats();
@@ -727,21 +765,21 @@ export class FinancesModule {
     catSel.onchange = () => (this.addForm.category = catSel.value);
 
     const amount = row.createEl("input", { cls: "pa-fit-input" });
-    amount.type = "number"; amount.placeholder = "Amount"; amount.value = this.addForm.amount;
+    amount.type = "number"; amount.placeholder = tx("finances.amount"); amount.value = this.addForm.amount;
     amount.oninput = () => (this.addForm.amount = amount.value);
 
     const note = row.createEl("input", { cls: "pa-addfood-name" });
-    note.placeholder = "Note (optional)"; note.value = this.addForm.note;
+    note.placeholder = tx("finances.noteOptional"); note.value = this.addForm.note;
     note.oninput = () => (this.addForm.note = note.value);
 
     const dateInput = row.createEl("input", { cls: "pa-fit-input" });
     dateInput.type = "date"; dateInput.value = this.addForm.date || todayLocal();
     dateInput.onchange = () => (this.addForm.date = dateInput.value);
 
-    const add = row.createEl("button", { text: "+ add", cls: "pa-btn" });
+    const add = row.createEl("button", { text: tx("finances.addBtn"), cls: "pa-btn" });
     add.onclick = async () => {
       const amt = parseFloat(this.addForm.amount) || 0;
-      if (amt <= 0) { toast("Enter an amount greater than zero."); return; }
+      if (amt <= 0) { toast(tx("finances.enterPositive")); return; }
       const date = this.addForm.date || todayLocal();
       await this.ctx.store.addTransaction({ type: this.addForm.type, amount: amt, category: this.addForm.category, note: this.addForm.note.trim() }, date);
       this.addForm.amount = "";
@@ -749,7 +787,7 @@ export class FinancesModule {
       this.calYear = Number(date.slice(0, 4));
       this.calMonth = Number(date.slice(5, 7)) - 1;
       this.ctx.refresh();
-      toast("Transaction added");
+      toast(tx("finances.transactionAdded"));
     };
   }
 
@@ -758,30 +796,30 @@ export class FinancesModule {
     const card = root.createDiv({ cls: "pa-panel" });
     const head = card.createDiv({ cls: "pa-cal-head" });
     const prev = head.createEl("button", { text: "←", cls: "pa-icon-btn" });
-    head.createSpan({ text: `${MONTHS[this.calMonth]} ${this.calYear}`, cls: "pa-cal-title" });
+    head.createSpan({ text: wordsDate(new Date(this.calYear, this.calMonth, 1), { month: "short", year: "numeric" }), cls: "pa-cal-title" });
     const next = head.createEl("button", { text: "→", cls: "pa-icon-btn" });
     prev.onclick = () => { this.calMonth--; if (this.calMonth < 0) { this.calMonth = 11; this.calYear--; } this.ctx.refresh(); };
     next.onclick = () => { this.calMonth++; if (this.calMonth > 11) { this.calMonth = 0; this.calYear++; } this.ctx.refresh(); };
     const gear = head.createEl("button", { text: "⚙️", cls: "pa-icon-btn" });
-    gear.setAttr("aria-label", "Finance settings");
+    gear.setAttr("aria-label", tx("finances.settingsTitle"));
     gear.onclick = () => this.openSettings();
 
     const month = txs.filter((t) => t.date.startsWith(this.monthPrefix()))
       .sort((a, b) => b.date.localeCompare(a.date) || b.path.localeCompare(a.path));
-    if (!month.length) { card.createEl("p", { cls: "pa-muted", text: "No transactions this month. Add one above." }); return; }
+    if (!month.length) { card.createEl("p", { cls: "pa-muted", text: tx("finances.noTransactionsMonth") }); return; }
 
     const list = card.createDiv({ cls: "pa-fin-list" });
     month.forEach((t) => {
       const rowEl = list.createDiv({ cls: "pa-fin-row" });
       const info = rowEl.createDiv({ cls: "pa-fin-info" });
       info.createSpan({ text: t.date.slice(5), cls: "pa-fin-date" });
-      info.createSpan({ text: t.category, cls: "pa-fin-cat" });
-      if (t.note) info.createSpan({ text: t.note, cls: "pa-muted pa-fin-note" });
+      info.createSpan({ text: categoryLabel(t.category), cls: "pa-fin-cat" });
+      if (t.note) info.createSpan({ text: noteLabel(t.note), cls: "pa-muted pa-fin-note" });
       const amt = rowEl.createSpan({ text: `${t.type === "income" ? "+" : "-"}${this.fmt(t.amount)}`, cls: "pa-fin-amt" });
       amt.style.color = t.type === "income" ? "#16a34a" : "#ef4444";
       const del = rowEl.createEl("button", { text: "🗑", cls: "pa-icon-btn" });
-      del.setAttr("aria-label", "Delete transaction");
-      del.onclick = () => new ConfirmModal(this.ctx.app, `Delete this ${t.type} of ${this.fmt(t.amount)}?`, async () => {
+      del.setAttr("aria-label", tx("finances.deleteTransactionAria"));
+      del.onclick = () => new ConfirmModal(this.ctx.app, tx(t.type === "income" ? "finances.deleteIncomeConfirm" : "finances.deleteExpenseConfirm", { amount: this.fmt(t.amount) }), async () => {
         await this.ctx.store.deleteTransaction(t);
         this.ctx.refresh();
       }).open();
@@ -796,20 +834,20 @@ export class FinancesModule {
   private openSettings(): void {
     const cfg = this.ctx.config;
     const fields: FieldSpec[] = [
-      { key: "currency", label: "Currency symbol", type: "text", value: cfg.currency },
-      { key: "budget", label: "Monthly budget (0 to hide)", type: "number", value: cfg.monthlyBudget },
-      { key: "expenseCats", label: "Expense categories (comma-separated)", type: "text", value: cfg.expenseCategories.join(", ") },
-      { key: "incomeCats", label: "Income categories (comma-separated)", type: "text", value: cfg.incomeCategories.join(", ") },
+      { key: "currency", label: tx("finances.currencySymbol"), type: "text", value: cfg.currency },
+      { key: "budget", label: tx("finances.monthlyBudget"), type: "number", value: cfg.monthlyBudget },
+      { key: "expenseCats", label: tx("finances.expenseCats"), type: "text", value: cfg.expenseCategories.join(", ") },
+      { key: "incomeCats", label: tx("finances.incomeCats"), type: "text", value: cfg.incomeCategories.join(", ") },
     ];
-    new FormModal(this.ctx.app, "Finance settings", fields, async (v) => {
+    new FormModal(this.ctx.app, tx("finances.settingsTitle"), fields, async (v) => {
       cfg.currency = (v.currency || "$").trim() || "$";
       cfg.monthlyBudget = parseFloat(v.budget) || 0;
       cfg.expenseCategories = this.splitCsv(v.expenseCats, cfg.expenseCategories);
       cfg.incomeCategories = this.splitCsv(v.incomeCats, cfg.incomeCategories);
       await this.ctx.store.saveConfig(cfg);
       this.ctx.refresh();
-      toast("Finance settings saved");
-    }, "Save").open();
+      toast(tx("finances.settingsSaved"));
+    }, tx("common.save")).open();
   }
 }
 

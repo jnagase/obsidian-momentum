@@ -4,16 +4,19 @@
  * Two things are kept apart:
  *  - REGIONAL FORMAT (numbers, money, numeric dates, 12/24 h): always the device's region. A phone in Brazil shows
  *    "05/12" and "1.234,56"; one in the US shows "12/05" and "1,234.56".
- *  - WORDS inside dates (month and weekday names): the language of the texts around them. The UI is English today,
- *    so they are English ("Dec", "Monday"), never "dez." inside an English sentence.
+ *  - WORDS inside dates (month and weekday names): the language of the texts around them (setTextLanguage), never
+ *    "dez." inside an English sentence. English by default: Obsidian stays in English, the mobile app sets the
+ *    phone's language when there is a translation for it (src/i18n).
  *
  * In Obsidian the device locale is the system's (navigator.language). The mobile app sets it at startup from the
  * operating system (Capacitor Device), because the iOS WebView reports the app's language, not the phone's.
  */
 
 const FALLBACK = "en-US";
-/** The language the texts are written in. Changes when the UI is translated. */
-const TEXT_LANGUAGE = "en";
+/** The languages the texts are written in, and the locale their dates use when the region has no variant. */
+const WORD_FALLBACK = { en: "en-US", pt: "pt-BR" } as const;
+export type TextLanguage = keyof typeof WORD_FALLBACK;
+let textLang: TextLanguage = "en";
 
 function canonical(tag: string | null | undefined): string | null {
   if (!tag) return null;
@@ -41,6 +44,17 @@ export function setDeviceLocale(tag: string | null | undefined): void {
   if (!c) return;
   device = c;
   cache = null;
+}
+
+/** Sets the language of the texts (src/i18n), which month and weekday names follow. */
+export function setTextLanguage(lang: TextLanguage): void {
+  textLang = lang in WORD_FALLBACK ? lang : "en";
+  cache = null;
+}
+
+/** The language the texts are in now ("en" unless the host set another). */
+export function textLanguage(): TextLanguage {
+  return textLang;
 }
 
 /** The device's language and region, as set or detected ("pt-BR"). */
@@ -80,10 +94,10 @@ function compute(): { format: string; text: string; hourCycle: string | undefine
       } catch { /* keep the device tag */ }
     }
   }
-  // Words: the text language, in the region's variant when Intl has one ("en-GB": "Monday 7 Dec").
+  // Words: the text language, in the region's variant when Intl has one ("en-GB": "Monday 7 Dec", "pt-PT").
   const region = regionOf(device);
-  const candidate = region ? canonical(`${TEXT_LANGUAGE}-${region}`) : null;
-  const text = candidate && hasRegion(new Intl.DateTimeFormat(candidate).resolvedOptions().locale) ? candidate : FALLBACK;
+  const candidate = region ? canonical(`${textLang}-${region}`) : null;
+  const text = candidate && hasRegion(new Intl.DateTimeFormat(candidate).resolvedOptions().locale) ? candidate : WORD_FALLBACK[textLang];
   const hourCycle = new Intl.DateTimeFormat(format, { hour: "numeric" }).resolvedOptions().hourCycle;
   cache = { format, text, hourCycle };
   return cache;

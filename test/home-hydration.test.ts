@@ -56,7 +56,10 @@ describe("Hydration card water buttons", () => {
 
   it("gives water a card of its own next to Calories", () => {
     const src = readFileSync("src/modules/cockpit.ts", "utf8");
-    expect(src).toContain('"🥗 Calories (7d)"');
-    expect(src).toContain('"💧 Hydration (7d)"');
+    expect(src).toContain('tr("home.calories")');
+    expect(src).toContain('tr("home.hydration")');
+    const texts = readFileSync("src/i18n/home.ts", "utf8");
+    expect(texts).toContain('"home.calories": "🥗 Calories (7d)"');
+    expect(texts).toContain('"home.hydration": "💧 Hydration (7d)"');
   });
 });

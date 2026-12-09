@@ -1,3 +1,4 @@
+import { t as tr, tn } from "../i18n";
 import { PAContext } from "../context";
 import { Board, Habit, StudyCard, Task, Workout, MealLog, Transaction } from "../types";
 import { FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
@@ -35,7 +36,7 @@ export function hydrationBarColor(liters: number, goalLiters: number): string {
 
 /** The line under the Hydration chart: what was drunk today and the goal, each named. */
 export function hydrationTodayText(todayLiters: number, goalLiters: number): string {
-  return `Today: ${fmtDecimal(todayLiters, 2)} L of ${fmtDecimal(goalLiters, 2)} L goal`;
+  return tr("home.hydrationToday", { today: fmtDecimal(todayLiters, 2), goal: fmtDecimal(goalLiters, 2) });
 }
 /** Months back to show on the finance bar chart. */
 const BARS_MONTHS = 6;
@@ -108,11 +109,11 @@ export class CockpitModule {
     const open = tasks.filter((t) => eff(t) !== doneCol).length;
     const head = root.createDiv({ cls: "pa-cockpit-topbar" });
     const left = head.createDiv();
-    left.createDiv({ text: "🎯 Cockpit life", cls: "pa-h1" });
+    left.createDiv({ text: tr("home.title"), cls: "pa-h1" });
     const hour = new Date().getHours();
-    const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    const greeting = hour < 12 ? tr("home.morning") : hour < 18 ? tr("home.afternoon") : tr("home.evening");
     const dateStr = wordsDate(new Date(today + "T00:00:00"), { weekday: "long", day: "numeric", month: "short" });
-    left.createDiv({ text: `${greetingLine(greeting, cfg.userName)} · ${dateStr} · ${open} open task${open === 1 ? "" : "s"}`, cls: "pa-muted" });
+    left.createDiv({ text: `${greetingLine(greeting, cfg.userName)} · ${dateStr} · ${tn("home.openTasks", open)}`, cls: "pa-muted" });
     appendSidebarBtn(left, this.ctx.openSidePanel);
   }
 
@@ -125,21 +126,21 @@ export class CockpitModule {
     const ym = d.today.substring(0, 7);
     const bySplit = new Map<string, number>();
     d.workouts.forEach((w) => { if (w.date.substring(0, 7) === ym) bySplit.set(w.split, (bySplit.get(w.split) || 0) + 1); });
-    this.donutPanel(row, "🏋️ Workouts by type (month)",
-      Array.from(bySplit.entries()).map(([k, v], i) => ({ label: "Workout " + k, value: v, color: DONUT_PALETTE[i % DONUT_PALETTE.length] })));
+    this.donutPanel(row, tr("home.workoutsByType"),
+      Array.from(bySplit.entries()).map(([k, v], i) => ({ label: tr("home.workoutSplit", { split: k }), value: v, color: DONUT_PALETTE[i % DONUT_PALETTE.length] })));
 
     // Studies by status (left out where the host has no Studies area)
     if (!this.ctx.hideStudies) {
       const byStatus = new Map<string, number>();
       d.studyCards.forEach((c) => { const s = c.status || "backlog"; byStatus.set(s, (byStatus.get(s) || 0) + 1); });
-      this.donutPanel(row, "📚 Studies by status",
+      this.donutPanel(row, tr("home.studiesByStatus"),
         Array.from(byStatus.entries()).map(([k, v], i) => ({ label: k, value: v, color: DONUT_PALETTE[i % DONUT_PALETTE.length] })));
     }
 
     // Tasks by status
     const byTask = new Map<string, number>();
     d.tasks.forEach((t) => { const s = t.status || "backlog"; byTask.set(s, (byTask.get(s) || 0) + 1); });
-    this.donutPanel(row, "✅ Tasks by status",
+    this.donutPanel(row, tr("home.tasksByStatus"),
       Array.from(byTask.entries()).map(([k, v], i) => ({ label: k, value: v, color: DONUT_PALETTE[i % DONUT_PALETTE.length] })));
 
     // Habits today — done vs. pending, using the same habitDoneOn() truth used by the
@@ -147,8 +148,8 @@ export class CockpitModule {
     if (d.habits.length) {
       const done = d.habits.filter((h) => habitDoneOn(h, d.today, d.today)).length;
       const pending = d.habits.length - done;
-      this.donutPanel(row, "🎯 Habits today",
-        [{ label: "Done", value: done, color: "#16a34a" }, { label: "Pending", value: pending, color: "#e5e7eb" }]);
+      this.donutPanel(row, tr("home.habitsToday"),
+        [{ label: tr("home.done"), value: done, color: "#16a34a" }, { label: tr("home.pending"), value: pending, color: "#e5e7eb" }]);
     }
   }
 
@@ -174,14 +175,14 @@ export class CockpitModule {
     };
     input.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } };
     const btn = row.createEl("button", { cls: "pa-icon-btn pa-cockpit-inline-btn", text: "+" });
-    btn.setAttr("aria-label", "Add");
+    btn.setAttr("aria-label", tr("common.add"));
     btn.onclick = commit;
   }
 
   private renderTaskCheckRow(list: HTMLElement, t: Task, isDone: boolean, doneCol: string, firstCol: string, showBoard: boolean): void {
     const row = list.createDiv({ cls: "pa-ctx-taskrow" + (isDone ? " done" : "") });
     const circle = row.createSpan({ cls: "pa-list-circle" + (isDone ? " on" : ""), text: isDone ? "●" : "○" });
-    circle.setAttr("aria-label", isDone ? "Reopen task" : "Mark done");
+    circle.setAttr("aria-label", isDone ? tr("home.reopenTask") : tr("home.markDone"));
     circle.onclick = () => void (async () => {
       if (isDone) await this.ctx.store.updateTask(t, { status: firstCol });
       else await this.ctx.store.completeTaskAtTop(t, doneCol);
@@ -215,11 +216,11 @@ export class CockpitModule {
     const due = open.filter((t) => t.due && t.due <= today).sort((a, b) => (a.due || "").localeCompare(b.due || ""));
 
     const card1 = root.createDiv({ cls: "pa-panel pa-cockpit-card" });
-    card1.createEl("h3", { text: `📌 Today & overdue — ${due.length}`, cls: "pa-panel-title" });
+    card1.createEl("h3", { text: tr("home.dueToday", { n: due.length }), cls: "pa-panel-title" });
     const list1 = card1.createDiv({ cls: "pa-cockpit-tasklist" });
-    if (!due.length) list1.createDiv({ cls: "pa-muted", text: "Nothing due. 🎉" });
+    if (!due.length) list1.createDiv({ cls: "pa-muted", text: tr("home.nothingDue") });
     else due.forEach((t) => this.renderTaskCheckRow(list1, t, false, doneCol, firstCol, true));
-    this.renderInlineAdd(card1, "+ add a task for today…", (title) => {
+    this.renderInlineAdd(card1, tr("home.addForToday"), (title) => {
       void (async () => {
         const path = await this.ctx.store.createTask({ title, status: firstCol, due: today });
         await this.ctx.store.awaitFrontmatter(path);
@@ -228,8 +229,8 @@ export class CockpitModule {
     });
 
     const card2 = root.createDiv({ cls: "pa-panel pa-cockpit-card" });
-    card2.createEl("h3", { text: "🎯 Habits today", cls: "pa-panel-title" });
-    if (!habits.length) card2.createEl("p", { cls: "pa-muted", text: "No habits yet." });
+    card2.createEl("h3", { text: tr("home.habitsToday"), cls: "pa-panel-title" });
+    if (!habits.length) card2.createEl("p", { cls: "pa-muted", text: tr("home.noHabits") });
     else {
       const list2 = card2.createDiv({ cls: "pa-cockpit-habitlist" });
       habits.forEach((h) => {
@@ -245,7 +246,7 @@ export class CockpitModule {
         const main = row.createDiv({ cls: "pa-ctx-taskrow-main" });
         main.createDiv({ text: `${h.emoji || ""} ${h.name}`.trim(), cls: "pa-ctx-item-title" });
         const streak = habitStreak(h, today);
-        if (streak > 0) main.createDiv({ cls: "pa-muted pa-ctx-taskrow-sub", text: isQuit ? `🚭 ${streak}d clean` : `🔥 ${streak} day streak` });
+        if (streak > 0) main.createDiv({ cls: "pa-muted pa-ctx-taskrow-sub", text: isQuit ? tr("home.quitStreak", { n: streak }) : tn("home.doStreak", streak) });
       });
 
       // Weekly consistency — % of habits done per day over the last 7 days, same
@@ -258,7 +259,7 @@ export class CockpitModule {
         const pct = habits.length ? Math.round((done / habits.length) * 100) : 0;
         const row = rows.createDiv({ cls: "pa-cockpit-hbar-row" });
         const labelRow = row.createDiv({ cls: "pa-progress-label" });
-        labelRow.createSpan({ text: i === 0 ? "Today" : dayTick(ds) });
+        labelRow.createSpan({ text: i === 0 ? tr("common.today") : dayTick(ds) });
         labelRow.createSpan({ text: `${done}/${habits.length}`, cls: "pa-muted" });
         const track = row.createDiv({ cls: "pa-progress-track" });
         const fill = track.createDiv({ cls: "pa-progress-fill pa-cockpit-hbar-fill" });
@@ -268,7 +269,7 @@ export class CockpitModule {
 
     if (studyBoards.length) {
       const card3 = root.createDiv({ cls: "pa-panel pa-cockpit-card" });
-      card3.createEl("h3", { text: "📚 Study progress", cls: "pa-panel-title" });
+      card3.createEl("h3", { text: tr("home.studyProgress"), cls: "pa-panel-title" });
       const rows = card3.createDiv({ cls: "pa-cockpit-hbars" });
       studyBoards.forEach((b) => {
         const topicCards = studyCards.filter((c) => c.topic === b.name);
@@ -298,19 +299,19 @@ export class CockpitModule {
 
     const card = root.createDiv({ cls: "pa-panel pa-cockpit-card pa-cockpit-alltasks-card" });
     const head = card.createDiv({ cls: "pa-section-head" });
-    head.createEl("h3", { text: `🗂 Open tasks — ${scoped.length}`, cls: "pa-panel-title" });
+    head.createEl("h3", { text: tr("home.openTasksCard", { n: scoped.length }), cls: "pa-panel-title" });
     const sel = head.createEl("select", { cls: "pa-cockpit-board-select dropdown" });
-    sel.createEl("option", { text: "📋 All boards", value: "all" });
+    sel.createEl("option", { text: tr("home.allBoards"), value: "all" });
     boards.forEach((b) => sel.createEl("option", { text: `${b.emoji || ""} ${b.name}`.trim(), value: b.name }));
     sel.value = this.selectedBoard;
     sel.onchange = () => { this.selectedBoard = sel.value; this.ctx.refresh(); };
 
     const list = card.createDiv({ cls: "pa-cockpit-alltasks" });
-    if (!scoped.length) { list.createDiv({ cls: "pa-muted", text: "No open tasks here. 🎉" }); return; }
+    if (!scoped.length) { list.createDiv({ cls: "pa-muted", text: tr("home.noOpenTasks") }); return; }
 
     const byBoard = new Map<string, Task[]>();
     scoped.forEach((t) => {
-      const k = t.kanbanName || "No board";
+      const k = t.kanbanName || tr("home.noBoard");
       const arr = byBoard.get(k) || [];
       arr.push(t);
       byBoard.set(k, arr);
@@ -338,7 +339,7 @@ export class CockpitModule {
     if (scoped.length > limit) {
       const remaining = scoped.length - limit;
       const next = Math.min(TASKS_PAGE_SIZE, remaining);
-      const more = list.createEl("button", { cls: "pa-load-more", text: `▾ Load ${next} more (${remaining} left)` });
+      const more = list.createEl("button", { cls: "pa-load-more", text: tr("home.loadMore", { next, left: remaining }) });
       more.onclick = () => { this.taskListLimit = limit + TASKS_PAGE_SIZE; this.ctx.refresh(); };
     }
   }
@@ -368,21 +369,21 @@ export class CockpitModule {
     const days = this.lastDays(BARS_DAYS);
 
     // Fitness — minutes per day.
-    const fitCard = this.barCard(root, "🏋️ Workout minutes (7d)");
+    const fitCard = this.barCard(root, tr("home.workoutMinutes"));
     const minsByDay = new Map<string, number>();
     workouts.forEach((w) => minsByDay.set(w.date, (minsByDay.get(w.date) || 0) + w.duration));
     const fitData = days.map((d) => ({ label: dayTick(d), value: minsByDay.get(d) || 0 }));
     drawBars(fitCard, fitData, Math.max(1, ...fitData.map((d) => d.value)), "#16a34a", 110);
 
     // Nutrition — calories per day.
-    const nutCard = this.barCard(root, "🥗 Calories (7d)");
+    const nutCard = this.barCard(root, tr("home.calories"));
     const calByDay = new Map<string, number>();
     mealLogs.forEach((m) => calByDay.set(m.date, (calByDay.get(m.date) || 0) + m.totalCal));
     const calData = days.map((d) => ({ label: dayTick(d), value: Math.round(calByDay.get(d) || 0) }));
     drawBars(nutCard, calData, Math.max(cfg.calorieTarget || 2000, ...calData.map((d) => d.value)), "#f59e0b", 110);
 
     // Hydration — liters per day, blue below the goal and green once it's reached, plus quick add / take back.
-    const waterCard = this.barCard(root, "💧 Hydration (7d)");
+    const waterCard = this.barCard(root, tr("home.hydration"));
     const waterTarget = cfg.waterTarget || 2.5;
     const waterData = days.map((d) => ({ label: dayTick(d), value: waterLog[d] || 0 }));
     drawBars(waterCard, waterData, Math.max(waterTarget, ...waterData.map((d) => d.value)), (d) => hydrationBarColor(d.value, waterTarget), 110, (n) => (n ? fmtDecimal(n, 2) : "0"));
@@ -395,7 +396,7 @@ export class CockpitModule {
     }
 
     // Finance — net per month + income/expense quick actions.
-    const finCard = this.barCard(root, `💰 Balance (${BARS_MONTHS}mo)`);
+    const finCard = this.barCard(root, tr("home.balance", { n: BARS_MONTHS }));
     const cur = cfg.currency || "$";
     const monthKeys: string[] = [];
     for (let i = BARS_MONTHS - 1; i >= 0; i--) {
@@ -412,11 +413,11 @@ export class CockpitModule {
     const money = (n: number) => (n < 0 ? `-${cur}${fmtNumber(Math.abs(n))}` : `${cur}${fmtNumber(n)}`);
     drawBars(finCard, finData, Math.max(1, ...finData.map((d) => Math.abs(d.value))), "#3b82f6", 110, money);
     const balanceNow = finData[finData.length - 1]?.value ?? 0;
-    finCard.createDiv({ cls: "pa-muted", text: `This month: ${money(balanceNow)}` });
+    finCard.createDiv({ cls: "pa-muted", text: tr("home.thisMonth", { money: money(balanceNow) }) });
     const finRow = finCard.createDiv({ cls: "pa-cockpit-quickrow" });
-    const inc = finRow.createEl("button", { text: "+ income", cls: "pa-mini-btn" });
+    const inc = finRow.createEl("button", { text: tr("home.addIncome"), cls: "pa-mini-btn" });
     inc.onclick = () => this.quickTransaction("income", cfg);
-    const exp = finRow.createEl("button", { text: "+ expense", cls: "pa-mini-btn" });
+    const exp = finRow.createEl("button", { text: tr("home.addExpense"), cls: "pa-mini-btn" });
     exp.onclick = () => this.quickTransaction("expense", cfg);
   }
 
@@ -425,9 +426,9 @@ export class CockpitModule {
   private renderTaskCharts(root: HTMLElement, tasks: Task[], cfg: PAContext["config"]): void {
     const { doneCol, eff } = this.taskCols(cfg);
     const scoped = this.selectedBoard === "all" ? tasks : tasks.filter((t) => t.kanbanName === this.selectedBoard);
-    const boardLabel = this.selectedBoard === "all" ? "all boards" : this.selectedBoard;
+    const boardLabel = this.selectedBoard === "all" ? tr("home.everyBoard") : this.selectedBoard;
 
-    const doneCard = this.barCard(root, `✅ Tasks completed (7d) — ${boardLabel}`);
+    const doneCard = this.barCard(root, tr("home.tasksCompleted", { board: boardLabel }));
     const days = this.lastDays(BARS_DAYS);
     const doneByDay = new Map<string, number>();
     scoped.forEach((t) => {
@@ -443,10 +444,10 @@ export class CockpitModule {
     // Horizontal bars (one row per board) read better here than vertical ones once
     // there are more than a couple of boards — board names stay legible instead of
     // being squeezed under narrow vertical bars.
-    const compCard = this.barCard(root, "📊 Completion by board");
+    const compCard = this.barCard(root, tr("home.completionByBoard"));
     const byBoard = new Map<string, { total: number; done: number }>();
     tasks.forEach((t) => {
-      const k = t.kanbanName || "No board";
+      const k = t.kanbanName || tr("home.noBoard");
       const acc = byBoard.get(k) || { total: 0, done: 0 };
       acc.total++;
       if (eff(t) === doneCol) acc.done++;
@@ -468,17 +469,17 @@ export class CockpitModule {
   private quickTransaction(type: "income" | "expense", cfg: PAContext["config"]): void {
     const cats = type === "income" ? cfg.incomeCategories : cfg.expenseCategories;
     const fields: FieldSpec[] = [
-      { key: "amount", label: "Amount", type: "number", value: "" },
-      { key: "category", label: "Category", type: "dropdown", value: cats[0] || "Other", options: cats.map((c) => ({ value: c, label: c })) },
-      { key: "note", label: "Note", type: "text", value: "" },
+      { key: "amount", label: tr("home.amount"), type: "number", value: "" },
+      { key: "category", label: tr("home.category"), type: "dropdown", value: cats[0] || "Other", options: cats.map((c) => ({ value: c, label: c })) },
+      { key: "note", label: tr("home.note"), type: "text", value: "" },
     ];
-    new FormModal(this.ctx.app, type === "income" ? "New income" : "New expense", fields, async (v) => {
+    new FormModal(this.ctx.app, type === "income" ? tr("home.newIncome") : tr("home.newExpense"), fields, async (v) => {
       const amount = parseFloat(v.amount) || 0;
       if (!amount) return;
       await this.ctx.store.addTransaction({ type, amount, category: v.category, note: (v.note || "").trim() || undefined });
-      toast(`${type === "income" ? "Income" : "Expense"} added`);
+      toast(type === "income" ? tr("home.incomeAdded") : tr("home.expenseAdded"));
       this.ctx.refresh();
-    }, "Add").open();
+    }, tr("common.add")).open();
   }
 
 }

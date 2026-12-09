@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { PAContext } from "../context";
 import { Habit } from "../types";
 import { ConfirmModal, FieldSpec, FormModal, toast, appendSidebarBtn } from "../ui";
@@ -71,12 +72,12 @@ export class HabitTrackerModule {
     const wt = cfg.waterTarget || 2.5;
 
     const systemHabits: SystemHabit[] = [
-      { label: "🏋️ Workout", color: "#16a34a", done: (ds) => gym.has(ds) },
-      { label: "🥗 Logged meal", color: "#f59e0b", done: (ds) => mealDays.has(ds) },
-      { label: "💧 Water goal", color: "#3b82f6", done: (ds) => (waterLog[ds] || 0) >= wt },
-      { label: "🎯 Calorie goal", color: "#10b981", done: (ds) => calorieGoalMet(goalOn(cfg, ds), mealCal.get(ds) || 0) },
-      { label: "✅ Completed task", color: ACCENT, done: (ds) => taskDone.has(ds) },
-      ...(this.ctx.hideStudies ? [] : [{ label: "📚 Studied", color: "#ec4899", done: (ds: string) => studyDays.has(ds) }]),
+      { label: t("habits.workout"), color: "#16a34a", done: (ds) => gym.has(ds) },
+      { label: t("habits.loggedMeal"), color: "#f59e0b", done: (ds) => mealDays.has(ds) },
+      { label: t("habits.waterGoal"), color: "#3b82f6", done: (ds) => (waterLog[ds] || 0) >= wt },
+      { label: t("habits.calorieGoal"), color: "#10b981", done: (ds) => calorieGoalMet(goalOn(cfg, ds), mealCal.get(ds) || 0) },
+      { label: t("habits.completedTask"), color: ACCENT, done: (ds) => taskDone.has(ds) },
+      ...(this.ctx.hideStudies ? [] : [{ label: t("habits.studied"), color: "#ec4899", done: (ds: string) => studyDays.has(ds) }]),
     ];
 
     const scoreForDay = (ds: string): { done: number; total: number } => {
@@ -96,11 +97,10 @@ export class HabitTrackerModule {
   private renderHeader(root: HTMLElement, today: string, scoreForDay: (ds: string) => { done: number; total: number }): void {
     const head = root.createDiv({ cls: "pa-ht-header" });
     const left = head.createDiv();
-    left.createDiv({ text: "🚀 Habit Tracker", cls: "pa-h1" });
+    left.createDiv({ text: t("habits.title"), cls: "pa-h1" });
     appendSidebarBtn(left, this.ctx.openSidePanel);
 
     const rings = head.createDiv({ cls: "pa-ht-rings" });
-    const dayN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const base = new Date(today + "T00:00:00");
     for (let i = 2; i >= 0; i--) {
       const dt = new Date(base);
@@ -109,7 +109,7 @@ export class HabitTrackerModule {
       const s = scoreForDay(ds);
       const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
       const color = pct >= 70 ? "#16a34a" : pct >= 30 ? "#d97706" : ACCENT;
-      const label = i === 0 ? "Today" : `${dayN[dt.getDay()]} ${dt.getDate()}`;
+      const label = i === 0 ? t("common.today") : `${wordsDate(dt, { weekday: "short" })} ${dt.getDate()}`;
       drawRing(rings, pct, color, label, 58);
     }
   }
@@ -128,8 +128,8 @@ export class HabitTrackerModule {
   private renderHabitConsistency(root: HTMLElement, systemHabits: SystemHabit[], habits: Habit[], today: string): void {
     const panel = root.createDiv({ cls: "pa-panel" });
     const head = panel.createDiv({ cls: "pa-section-head" });
-    head.createEl("h3", { text: "📊 Habit consistency", cls: "pa-panel-title" });
-    const add = head.createEl("button", { text: "+ new habit", cls: "pa-btn" });
+    head.createEl("h3", { text: t("habits.consistency"), cls: "pa-panel-title" });
+    const add = head.createEl("button", { text: t("habits.newHabitButton"), cls: "pa-btn" });
     add.onclick = () => this.openHabitModal();
 
     const nav = panel.createDiv({ cls: "pa-cal-head" });
@@ -244,31 +244,31 @@ export class HabitTrackerModule {
     const top = card.createDiv({ cls: "pa-habit-top" });
     top.createSpan({ text: `${h.emoji || "⭐"} ${h.name}`, cls: "pa-habit-name" });
     const right = top.createDiv({ cls: "pa-habit-actions" });
-    right.createSpan({ text: isQuit ? `🚭 ${streak}d` : `🔥 ${streak}`, cls: "pa-muted pa-streak" });
+    right.createSpan({ text: isQuit ? t("habits.quitDays", { n: streak }) : `🔥 ${streak}`, cls: "pa-muted pa-streak" });
 
     if (isQuit) {
-      const reset = right.createEl("button", { text: "↺ reset", cls: "pa-mini-btn" });
+      const reset = right.createEl("button", { text: t("habits.reset"), cls: "pa-mini-btn" });
       reset.onclick = async () => { await this.ctx.store.resetHabit(h, today); this.ctx.refresh(); };
     } else {
       const marked = !!h.log[today];
-      const mark = right.createEl("button", { text: marked ? "✓ Today" : "Mark today", cls: "pa-mini-btn" + (marked ? " on" : "") });
+      const mark = right.createEl("button", { text: marked ? t("habits.markedToday") : t("habits.markToday"), cls: "pa-mini-btn" + (marked ? " on" : "") });
       if (marked) mark.setCssStyles({ backgroundColor: color, color: "#fff" });
       mark.onclick = async () => { await this.ctx.store.toggleHabit(h, today); this.ctx.refresh(); };
     }
     if (!isQuit) {
       // The phone reminds at this time when the habit is not marked yet (Momentum Life app).
       const bell = right.createEl("button", { text: h.remindAt ? `⏰ ${clockText(h.remindAt)}` : "⏰", cls: "pa-mini-btn pa-habit-remind" + (h.remindAt ? " on" : "") });
-      bell.setAttr("aria-label", h.remindAt ? `Reminder at ${clockText(h.remindAt)}. Change it` : "Set a reminder");
+      bell.setAttr("aria-label", h.remindAt ? t("habits.reminderAtChange", { time: clockText(h.remindAt) }) : t("habits.setReminder"));
       bell.onclick = () => this.openReminderModal(h);
     }
     const del = right.createEl("button", { text: "🗑", cls: "pa-icon-btn" });
     del.onclick = () =>
-      new ConfirmModal(this.ctx.app, `Remove habit "${h.name}"?`, async () => {
+      new ConfirmModal(this.ctx.app, t("habits.removeHabit", { name: h.name }), async () => {
         await this.ctx.store.deleteHabit(h);
         this.ctx.refresh();
       }).open();
 
-    card.createDiv({ cls: "pa-muted pa-habit-hint", text: isQuit ? "Tap a day to toggle a relapse." : "Tap a day to mark/unmark it." });
+    card.createDiv({ cls: "pa-muted pa-habit-hint", text: isQuit ? t("habits.tapQuit") : t("habits.tapDo") });
     this.dotsRow(card, dates, cellColor, today, async (ds) => {
       if (isQuit) {
         // Toggling a relapse day recomputes lastReset from the remaining relapse days,
@@ -286,41 +286,41 @@ export class HabitTrackerModule {
   // ---- New habit modal ----
   private openHabitModal(): void {
     const fields: FieldSpec[] = [
-      { key: "name", label: "Name", type: "text", placeholder: "Walk the dog / Quit smoking" },
-      { key: "emoji", label: "Emoji", type: "emoji", value: "⭐" },
+      { key: "name", label: t("habits.name"), type: "text", placeholder: t("habits.namePlaceholder") },
+      { key: "emoji", label: t("habits.emoji"), type: "emoji", value: "⭐" },
       {
-        key: "type", label: "Type", type: "dropdown", value: "do",
+        key: "type", label: t("habits.type"), type: "dropdown", value: "do",
         options: [
-          { value: "do", label: "✅ Do — mark when done" },
-          { value: "quit", label: "🚭 Quit — counts days, reset to restart" },
+          { value: "do", label: t("habits.typeDo") },
+          { value: "quit", label: t("habits.typeQuit") },
         ],
       },
-      { key: "remind", label: "Remind me at (optional)", type: "time", visibleWhen: (v) => v.type !== "quit" },
+      { key: "remind", label: t("habits.remindOptional"), type: "time", visibleWhen: (v) => v.type !== "quit" },
     ];
-    new FormModal(this.ctx.app, "New habit", fields, async (v) => {
+    new FormModal(this.ctx.app, t("habits.newHabit"), fields, async (v) => {
       const name = (v.name || "").trim();
       if (!name) return;
       const remindAt = v.type !== "quit" && /^\d{1,2}:\d{2}$/.test(v.remind || "") ? v.remind : undefined;
       await this.ctx.store.saveHabit({ name, emoji: (v.emoji || "⭐").trim(), habitType: v.type === "quit" ? "quit" : "do", log: {}, remindAt });
       this.ctx.refresh();
-      toast("Habit created");
-    }, "Create").open();
+      toast(t("habits.created"));
+    }, t("common.create")).open();
   }
 
   // ---- Reminder time of a habit ----
   private openReminderModal(h: Habit): void {
     const fields: FieldSpec[] = [
-      { key: "time", label: "Remind me at", type: "time", value: h.remindAt || "20:00" },
+      { key: "time", label: t("habits.remindAt"), type: "time", value: h.remindAt || "20:00" },
     ];
     const modal = new FormModal(this.ctx.app, `⏰ ${h.name}`, fields, async (v) => {
       await this.ctx.store.setHabitReminder(h, v.time || "");
       this.ctx.refresh();
-      toast(v.time ? `⏰ Reminder at ${clockText(v.time)} when it's not marked yet` : "Reminder removed");
-    }, "Save");
+      toast(v.time ? t("habits.reminderSet", { time: clockText(v.time) }) : t("habits.reminderRemoved"));
+    }, t("common.save"));
     modal.open();
     if (h.remindAt) {
-      const off = modal.contentEl.createEl("button", { text: "Remove reminder", cls: "pa-mini-btn pa-habit-remind-off" });
-      off.onclick = async () => { modal.close(); await this.ctx.store.setHabitReminder(h, ""); this.ctx.refresh(); toast("Reminder removed"); };
+      const off = modal.contentEl.createEl("button", { text: t("habits.removeReminder"), cls: "pa-mini-btn pa-habit-remind-off" });
+      off.onclick = async () => { modal.close(); await this.ctx.store.setHabitReminder(h, ""); this.ctx.refresh(); toast(t("habits.reminderRemoved")); };
     }
   }
 }

@@ -93,7 +93,7 @@ export const en = {
 } as const;
 
 export const pt: Record<keyof typeof en, string> = {
-  "nutrition.title": "🥗 Nutrição",
+  "nutrition.title": "🥗 Alimentação",
   "nutrition.subtitle": "Controle diário da alimentação",
   "nutrition.slot.breakfast": "Café da manhã",
   "nutrition.slot.lunch": "Almoço",
